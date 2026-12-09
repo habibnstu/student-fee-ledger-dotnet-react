@@ -8,3 +8,8 @@
 - **Migration-এ advisory lock।** একাধিক instance একসাথে উঠলে একটাই migrate করে (`pg_advisory_lock`), বাকিরা অপেক্ষা করে। Database তখনো না উঠলে startup-এ ৩০ বার (২ সেকেন্ড অন্তর) চেষ্টা করে।
 - **সব error `{code, message}`।** অচেনা path (404), ভুল method (405), ভুল JSON (400) ও অপ্রত্যাশিত error (500)-ও বাংলা বার্তায়, যাতে UI-তে কখনো খালি বা ইংরেজি error না আসে।
 - **Frontend-এ কোথাও না ধরা error toast-এ আসে।** Error boundary render-এর error ধরে, আর `unhandledrejection` ও `error` event toast দেখায়, যাতে শুধু console-এ error না থাকে।
+## F1 Branch
+- **BranchNo অটো, চাইলে হাতে দেওয়া যায়।** ফাঁকা রাখলে সবচেয়ে বড় নম্বর + ১ (advisory lock-এ, তাই একসাথে অনেকে তৈরি করলেও duplicate হয় না)। Receipt-এর প্রথম ৩ digit বলে ১–৯৯৯; এর বেশি হলে 422। একবার দেওয়া নম্বর পরে বদলানোর API নেই, কারণ বদলালে পুরনো receipt-এর সাথে branch মিলবে না।
+- **Branch নাম unique, বড়/ছোট হাতের অক্ষর নির্বিশেষে** (`lower(Name)` index) এবং আগে-পরে ফাঁকা বাদ দিয়ে। নাম আছে → 409। Branch মোছা বা নাম বদলের API brief-এ নেই, তাই বানাইনি।
+- **Counter row branch তৈরির একই transaction-এ।** তাই counter ছাড়া branch বা branch ছাড়া counter কখনো থাকে না; F5-তে payment শুধু `UPDATE` করবে।
+- **Branch নির্বাচন browser-এর localStorage-এ মনে থাকে** (login নেই বলে)। মনে রাখা branch তালিকায় না পেলে প্রথমটা নেয়।
