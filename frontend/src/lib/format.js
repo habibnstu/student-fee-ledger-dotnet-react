@@ -30,6 +30,19 @@ export function formatDate(value) {
   return Number.isNaN(d.getTime()) ? '—' : dateFmt.format(d);
 }
 
+// বাংলা অঙ্ক (০–৯) লিখলেও যেন কাজ করে
+function toAsciiDigits(text) {
+  return text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+}
+
+// পূর্ণ সংখ্যা (০ বা বেশি) পার্স করে। ফাঁকা, দশমিক, ঋণাত্মক বা অক্ষর থাকলে null।
+export function parseWholeNumber(text) {
+  const t = toAsciiDigits(String(text ?? '').trim().replace(/,/g, ''));
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 // টাকা সব পূর্ণ সংখ্যা
 export function formatTaka(amount) {
   if (amount === null || amount === undefined) return '—';

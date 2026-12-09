@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useBranch } from '../components/BranchContext.jsx';
+import ProgramSection from '../components/ProgramSection.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatDateTime } from '../lib/format.js';
 import { useSubmit } from '../lib/useSubmit.js';
@@ -116,6 +117,7 @@ export default function Setup() {
     <section>
       <h1>Setup (admin)</h1>
       <BranchSection />
+      <ProgramSection />
     </section>
   );
 }

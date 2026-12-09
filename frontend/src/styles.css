@@ -37,6 +37,15 @@ h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #e3e8ee; }
 .table th { background: #f4f6f8; font-weight: 600; }
+.field { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; max-width: 520px; }
+.course-line { margin-bottom: .5rem; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .75rem; }
+button.secondary { background: #e3e8ee; color: #1f2933; }
+.inline-form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.inline-form input { width: 9rem; }
+.program { margin-top: 1rem; }
+.program h4 { margin: 0 0 .4rem; font-size: 1rem; }
+.card + .card { margin-top: 1rem; }
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
 
 .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
