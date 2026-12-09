@@ -1,4 +1,5 @@
 using Dapper;
+using FeeLedger.Api.Features.Branches;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
 
@@ -47,6 +48,8 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
         throw new AppException(503, "DB_UNAVAILABLE", "Database-এর সাথে যোগাযোগ করা যাচ্ছে না।");
     }
 }).WithTags("Health");
+
+app.MapBranchEndpoints();
 
 app.Run();
 

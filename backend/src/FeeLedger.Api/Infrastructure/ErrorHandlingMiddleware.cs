@@ -30,7 +30,9 @@ public class ErrorHandlingMiddleware
                 && string.IsNullOrEmpty(context.Response.ContentType))
             {
                 var status = context.Response.StatusCode;
-                if (status == 404)
+                if (status == 400)
+                    await Write(context, 400, new ErrorBody("INVALID_REQUEST", "পাঠানো তথ্য ঠিক নয়। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"));
+                else if (status == 404)
                     await Write(context, 404, new ErrorBody("NOT_FOUND", "এই ঠিকানা পাওয়া যায়নি।"));
                 else if (status == 405)
                     await Write(context, 405, new ErrorBody("METHOD_NOT_ALLOWED", "এই ঠিকানায় এই ধরনের অনুরোধ চলে না।"));
