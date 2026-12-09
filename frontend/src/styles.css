@@ -22,6 +22,21 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .nav { display: flex; gap: 1rem; }
 .nav a { color: #cfe3f5; text-decoration: none; padding: .25rem 0; }
 .nav a.active { color: #fff; border-bottom: 2px solid #fff; }
+.topbar-spacer { flex: 1; }
+.topbar-note { font-size: .9rem; color: #cfe3f5; }
+.topbar-error { color: #ffd2cf; }
+.topbar-link { color: #fff; }
+.branch-picker { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
+.branch-picker select { font: inherit; padding: .3rem .5rem; border-radius: 4px; border: 0; max-width: 260px; }
+.link-btn { background: transparent; color: inherit; text-decoration: underline; padding: 0 .25rem; }
+
+.form-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
+.form-row label { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; }
+input, select { font: inherit; padding: .45rem .6rem; border: 1px solid #b8c2cc; border-radius: 6px; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #e3e8ee; }
+.table th { background: #f4f6f8; font-weight: 600; }
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
 
 .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
