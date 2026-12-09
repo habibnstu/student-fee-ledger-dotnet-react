@@ -27,15 +27,22 @@ public static class BranchEndpoints
         group.MapPost("", Create);
     }
 
-    private static async Task<IResult> GetAll(NpgsqlDataSource db)
+    // মুছে ফেলার সাথে পড়ার দৌড় হলে ভুল cache কতক্ষণ থাকবে তার সীমা
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
+
+    private static async Task<IResult> GetAll(NpgsqlDataSource db, ICacheService cache)
     {
-        await using var conn = await db.OpenConnectionAsync();
-        var rows = await conn.QueryAsync<BranchDto>(
-            "SELECT BranchId, BranchNo, Name, CreatedAt FROM tblBranch ORDER BY BranchNo");
+        var rows = await cache.GetOrCreateAsync(CacheKeys.Branches, CacheTtl, async () =>
+        {
+            await using var conn = await db.OpenConnectionAsync();
+            var list = await conn.QueryAsync<BranchDto>(
+                "SELECT BranchId, BranchNo, Name, CreatedAt FROM tblBranch ORDER BY BranchNo");
+            return list.ToList();
+        });
         return Results.Ok(rows);
     }
 
-    private static async Task<IResult> Create(CreateBranchRequest? req, NpgsqlDataSource db)
+    private static async Task<IResult> Create(CreateBranchRequest? req, NpgsqlDataSource db, ICacheService cache)
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -73,6 +80,7 @@ public static class BranchEndpoints
                 new { id = branch.BranchId }, tx);
 
             await tx.CommitAsync();
+            await cache.RemoveAsync(CacheKeys.Branches);
             return Results.Created($"/branches/{branch.BranchId}", branch);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
