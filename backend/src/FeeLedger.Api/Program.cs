@@ -1,5 +1,6 @@
 using Dapper;
 using FeeLedger.Api.Features.Branches;
+using FeeLedger.Api.Features.Programs;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
 
@@ -13,6 +14,7 @@ var pgConnectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings__Postgres সেট করা নেই।");
 
 builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(pgConnectionString).Build());
+builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 
 // CORS: frontend যে origin থেকে চলে সেগুলো (কমা দিয়ে আলাদা), ডিফল্ট Vite dev server
 var corsOrigins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:5173")
@@ -28,6 +30,9 @@ builder.Services.AddSwaggerGen();
 var app = builder.Build();
 
 Migrator.Run(pgConnectionString, app.Logger);
+
+// Redis-এর সংযোগ startup-এই সেরে রাখি, নইলে Redis বন্ধ থাকলে প্রথম request কয়েক সেকেন্ড আটকে থাকে
+app.Services.GetRequiredService<ICacheService>().Warmup();
 
 app.UseMiddleware<ErrorHandlingMiddleware>();
 app.UseCors();
@@ -50,6 +55,7 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
 }).WithTags("Health");
 
 app.MapBranchEndpoints();
+app.MapProgramEndpoints();
 
 app.Run();
 
