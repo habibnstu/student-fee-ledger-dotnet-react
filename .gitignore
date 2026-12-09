@@ -1,0 +1,24 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node
+node_modules/
+dist/
+
+# Secrets ও local config
+.env
+.env.local
+.env.*.local
+appsettings.Local.json
+
+# IDE / OS
+.idea/
+.vscode/
+*.log
+Thumbs.db
+
+# Assignment PDF repo-তে রাখা যাবে না
+*.pdf
