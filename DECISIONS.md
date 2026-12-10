@@ -61,3 +61,9 @@
 - **`ReversedAt` app-এর ঘড়ি (UTC) থেকে,** client থেকে নয়, যাতে report-এর দিন নিয়ে কেউ কারচুপি না করতে পারে। F7 report এই সময়ের বাংলাদেশি দিনে reversal গুনবে।
 - **"মোট জমা"-র হিসাব এখনো একই জায়গায় (`StudentSql.PaidAmount`),** শুধু reverse না হওয়া payment ধরে। তাই তালিকা, details ও payment-এর due-র যাচাই একসাথে ঠিক থাকে।
 - **কারণ সর্বোচ্চ ৫০০ অক্ষর,** শুধু space হলে 400।
+
+## F7 দৈনিক collection
+- **"দিন" হিসাব C#-এ নির্দিষ্ট UTC+6 offset দিয়ে** (`[00:00, পরের দিন 00:00)` → UTC ব্যবধান), server-এর local timezone কোথাও ধরা হয়নি। বাংলাদেশে DST নেই, তাই offset স্থির রাখা নিরাপদ। শুধু `YYYY-MM-DD` রূপ চলে (সময়সহ বা অসম্ভব তারিখ 400); বছর ২০০০–২১০০।
+- **Payment গোনে `ReceivedAt`-এর দিনে, reversal `ReversedAt`-এর দিনে, মূল payment-এর branch-এ** (student-এর ভর্তির branch নয়)। reverse করলে পুরনো দিনের report বদলায় না, বরং reverse-এর দিনে নিট কমে (এমনকি ঋণাত্মক হতে পারে)। `ReversedAt` server-এর ঘড়ির, তাই পিছনের তারিখে reverse বসানো যায় না।
+- **একই REPEATABLE READ snapshot-এ যোগফল ও তালিকা,** যাতে সংখ্যা ও সারি মেলে। যোগফল SQL aggregate থেকে; তালিকা সর্বোচ্চ ১০০০টি (বেশি হলে `listsTruncated` ও UI-তে সতর্কতা), যাতে ব্যস্ত দিনে response বিশাল না হয়।
+- **Index দুটো (`006`):** `tblPayment(BranchId, ReceivedAt)` ও `tblPaymentReversal(ReversedAt)`। নতুন table নেই। ভবিষ্যতের দিন চাইলে error নয়, শূন্য report।
