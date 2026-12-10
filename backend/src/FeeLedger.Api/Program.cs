@@ -73,6 +73,7 @@ app.MapStudentEndpoints();
 app.MapPaymentEndpoints();
 app.MapReversalEndpoints();
 app.MapCollectionEndpoints();
+app.MapDueEndpoints();
 
 app.Run();
 
