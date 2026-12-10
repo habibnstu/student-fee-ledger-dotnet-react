@@ -21,3 +21,14 @@
 - **Fee সর্বোচ্চ ১,০০,০০,০০০ (এক কোটি) টাকা, ০ চলবে।** অনেক course ও discount-এর গুণফলে `int` যেন না উপচায়। Fee ০ রাখা যায় (বিনা মূল্যের course হতে পারে)।
 - **Course মোছা, নাম বদল বা program বদলের API বানাইনি** (brief-এ নেই; ভর্তি হওয়া student-এর snapshot-এ ঝামেলা এড়াতে)। শুধু fee বদল।
 - **Program-এ কমপক্ষে ১টা, সর্বোচ্চ ৫০টা course।** Program ও course একই transaction-এ তৈরি, তাই আংশিক program থাকে না। Course নাম একই program-এ unique (বড়/ছোট হাত নির্বিশেষে)।
+
+## F3 ভর্তি
+- **Course-wise discount ভাগ (largest remainder)।** Brief-এ মোট discount-এর নিয়ম আছে, কিন্তু UI-তে course-wise discount-ও দেখাতে হবে। প্রতি course আলাদা round করলে যোগফল মোটের সাথে ১-২ টাকা অমিল হয় (যেমন ১০০+১০০+১০০ টাকায় ১২.৫%: প্রতিটা ১২.৫ → ১৩, যোগফল ৩৯, কিন্তু মোট ৩৭.৫ → ৩৮)। তাই মোট discount আগে `(totalFee × bp + 5000) / 10000` দিয়ে ঠিক করে, তারপর floor ভাগ দিয়ে বাকি টাকা সবচেয়ে বড় ভগ্নাংশ-বাকির course-গুলোকে ১ করে দিই (সমান হলে আগের course)। ফলে যোগফল সবসময় ঠিক মোটের সমান।
+- **Course-wise discount সেভ করা হয়** (`tblStudentCourse.DiscountAmount`), পরে হিসাব করে নয়। নিয়ম পরে বদলালেও পুরনো student-এর দেখানো অঙ্ক বদলাবে না। CLAUDE.md-র তালিকায় শুধু `FeeAtAdmission` ছিল, এই বাড়তি column সেই কারণে।
+- **DB-ই হিসাবের শেষ পাহারাদার:** `CHECK (TotalPayable = TotalFee - TotalDiscount)`, discount ০ থেকে fee-র মধ্যে, `DiscountBp` ০–১০০০০। App-এর কোডে ভুল থাকলেও ভুল অঙ্ক DB-তে ঢুকবে না।
+- **Fee সবসময় ভর্তির transaction-এর ভেতরে DB থেকে পড়া হয়,** cache থেকে নয়। Preview-র জন্য UI cache-এর তালিকা ব্যবহার করে, তাই Save-এর পর server-এর চূড়ান্ত হিসাবই দেখানো হয়।
+- **Discount সংখ্যা `decimal` হিসেবে পড়া হয়** (JSON থেকে সরাসরি, float নয়), তাই `12.55 × 100` কখনো ১২৫৪.৯৯৯… হয় না। Frontend-ও গুণ না করে লেখা থেকে অংক আলাদা করে bp বের করে।
+- **মোবাইল:** বাংলাদেশি ১১ digit (`01[3-9]XXXXXXXX`)। বাংলা অঙ্ক, ফাঁকা, `-`, `+88` নিয়ে নেওয়া হয় ও `01XXXXXXXXX` রূপে সেভ হয়। **মোবাইল unique নয়:** এক জন একাধিক program-এ ভর্তি হতে পারে, ভাই-বোন একই নম্বরও দিতে পারে।
+- **Student-এ ভর্তির branch সেভ হয়** (`BranchId`), কারণ branch-এর due report "ওই branch-এ ভর্তি হওয়া student" দিয়ে হবে। Payment যে branch-এ নেওয়া হোক, student-এর branch বদলায় না।
+- **ভর্তিতে Idempotency-Key নেই** (শুধু payment-এ লাগবে, brief অনুযায়ী)। Double-click UI-র `useSubmit` আটকায়; তবে নেটওয়ার্ক retry-তে একই student দুইবার ঢুকতে পারে। Production-এ এখানেও key দিতাম।
+- **Course যে program-এর, student সেই program-এরই হবে, এটা app যাচাই করে** (DB-র composite FK নয়), কারণ `tblCourse`-এর committed migration বদলানো যাবে না।
