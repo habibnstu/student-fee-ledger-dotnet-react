@@ -78,3 +78,13 @@ button.secondary { background: #e3e8ee; color: #1f2933; }
 
 .boundary { max-width: 520px; margin: 4rem auto; padding: 1.5rem; background: #fff; border-radius: 8px; text-align: center; }
 .section-gap { margin-top: 1.5rem; }
+
+/* F6: reverse */
+.table tr.reversed td { color: #6b7785; }
+.table tr.reversed td:nth-child(-n+3) { text-decoration: line-through; }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.badge-reversed { background: #fde7e5; color: #b3261e; }
+.reverse-form-row td { background: #fff8f7; }
+.reverse-form textarea { font: inherit; padding: .4rem .5rem; border: 1px solid #c9d4de; border-radius: 4px; resize: vertical; }
+.warn { color: #8a4b00; background: #fff4e0; padding: .5rem .75rem; border-radius: 4px; }
+button.danger { background: #b3261e; color: #fff; }

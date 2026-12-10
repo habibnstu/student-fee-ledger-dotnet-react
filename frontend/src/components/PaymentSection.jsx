@@ -5,6 +5,7 @@ import { useToast } from './Toast.jsx';
 import { formatDateTime, formatTaka, parseWholeNumber } from '../lib/format.js';
 import { newIdempotencyKey } from '../lib/idempotency.js';
 import { useSubmit } from '../lib/useSubmit.js';
+import PaymentRow from './PaymentRow.jsx';
 
 // datetime-local-এর মান "2026-12-10T14:30" — এটা বাংলাদেশের ঘড়ির সময় ধরা হয় (browser-এর timezone যা-ই হোক)
 // এবং +06:00 জুড়ে পাঠানো হয়, তাই cashier-এর computer-এর timezone-এ কিছু আসে-যায় না।
@@ -142,16 +143,12 @@ export default function PaymentSection({ student, onChanged }) {
                 <th className="num">টাকা</th>
                 <th>টাকা নেওয়ার সময়</th>
                 <th>Branch</th>
+                <th>অবস্থা / কাজ</th>
               </tr>
             </thead>
             <tbody>
               {student.payments.map((p) => (
-                <tr key={p.paymentId}>
-                  <td>{p.receiptNo}</td>
-                  <td className="num">{formatTaka(p.amount)}</td>
-                  <td>{formatDateTime(p.receivedAt)}</td>
-                  <td>{p.branchName}</td>
-                </tr>
+                <PaymentRow key={p.paymentId} payment={p} onChanged={onChanged} />
               ))}
             </tbody>
           </table>
