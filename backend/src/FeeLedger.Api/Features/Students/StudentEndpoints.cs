@@ -1,3 +1,4 @@
+using FeeLedger.Api.Features.Payments;
 using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
@@ -28,7 +29,7 @@ public class StudentDto
     public int TotalFee { get; set; }
     public int TotalDiscount { get; set; }
     public int TotalPayable { get; set; }
-    // reverse না হওয়া সব payment-এর যোগফল। F5-এর আগে কোনো payment নেই, তাই ০।
+    // reverse না হওয়া সব payment-এর যোগফল (StudentSql.PaidAmount)।
     public int TotalPaid { get; set; }
     // due কখনো column-এ জমা থাকে না; প্রতিবার totalPayable − totalPaid থেকে বের হয়।
     public int Due => TotalPayable - TotalPaid;
@@ -38,8 +39,8 @@ public class StudentDto
 
 public class StudentDetailDto : StudentDto
 {
-    // payment ও reversal-এর তালিকা। F5-এ এর ধরন ঠিক হবে; এখন সবসময় খালি।
-    public List<object> Payments { get; set; } = new();
+    // এই student-এর payment, নতুন আগে। (reversal F6-এ যোগ হবে)
+    public List<PaymentDto> Payments { get; set; } = new();
 }
 
 public class StudentListItemDto
@@ -120,10 +121,9 @@ public static class StudentEndpoints
         await using var conn = await db.OpenConnectionAsync();
         var total = await conn.ExecuteScalarAsync<int>($"SELECT count(*) FROM tblStudent s {where}", parameters);
 
-        // TotalPaid: F5-এ এখানে reverse না হওয়া payment-এর যোগফল বসবে
         var items = (await conn.QueryAsync<StudentListItemDto>(
             $@"SELECT s.StudentId, s.Name, s.Mobile, s.BranchId, b.Name AS BranchName,
-                      s.ProgramId, p.Name AS ProgramName, s.TotalPayable, 0 AS TotalPaid, s.CreatedAt
+                      s.ProgramId, p.Name AS ProgramName, s.TotalPayable, {StudentSql.PaidAmount("s.StudentId")} AS TotalPaid, s.CreatedAt
                FROM tblStudent s
                JOIN tblBranch b ON b.BranchId = s.BranchId
                JOIN tblProgram p ON p.ProgramId = s.ProgramId
@@ -138,9 +138,9 @@ public static class StudentEndpoints
     {
         await using var conn = await db.OpenConnectionAsync();
         var student = await conn.QuerySingleOrDefaultAsync<StudentDetailDto>(
-            @"SELECT s.StudentId, s.Name, s.Mobile, s.BranchId, b.Name AS BranchName,
+            $@"SELECT s.StudentId, s.Name, s.Mobile, s.BranchId, b.Name AS BranchName,
                      s.ProgramId, p.Name AS ProgramName, s.DiscountBp,
-                     s.TotalFee, s.TotalDiscount, s.TotalPayable, 0 AS TotalPaid, s.CreatedAt
+                     s.TotalFee, s.TotalDiscount, s.TotalPayable, {StudentSql.PaidAmount("s.StudentId")} AS TotalPaid, s.CreatedAt
               FROM tblStudent s
               JOIN tblBranch b ON b.BranchId = s.BranchId
               JOIN tblProgram p ON p.ProgramId = s.ProgramId
@@ -158,6 +158,14 @@ public static class StudentEndpoints
               WHERE sc.StudentId = @studentId
               ORDER BY c.SortOrder", new { studentId });
         student.Courses.AddRange(courses);
+
+        // payment-এর তালিকা, নতুন আগে
+        var payments = await conn.QueryAsync<PaymentDto>(
+            @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt
+              FROM tblPayment p JOIN tblBranch b ON b.BranchId = p.BranchId
+              WHERE p.StudentId = @studentId
+              ORDER BY p.ReceivedAt DESC, p.ReceiptNo DESC", new { studentId });
+        student.Payments.AddRange(payments);
 
         return Results.Ok(student);
     }

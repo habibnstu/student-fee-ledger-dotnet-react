@@ -1,5 +1,6 @@
 using Dapper;
 using FeeLedger.Api.Features.Branches;
+using FeeLedger.Api.Features.Payments;
 using FeeLedger.Api.Features.Programs;
 using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
@@ -14,7 +15,17 @@ if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
 var pgConnectionString = builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings__Postgres সেট করা নেই।");
 
-builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(pgConnectionString).Build());
+// Connection pool: ঘোষণা না থাকলে প্রতি instance-এ সর্বোচ্চ ৩০টা connection।
+// Npgsql-এর ডিফল্ট ১০০, আর Postgres-এর max_connections-ও ডিফল্টে ১০০। অনেক request একই student-এর lock-এর জন্য
+// অপেক্ষা করার সময় connection ধরে রাখে, তাই ডিফল্টে pool Postgres-কে ছাড়িয়ে যায় ("too many clients")।
+// ছোট pool-এ বাড়তি request pool-এই লাইনে দাঁড়ায়। একাধিক instance চালালে: instance সংখ্যা × এই সংখ্যা < max_connections।
+// connection string-এ "Maximum Pool Size=…" দিলে সেটাই চলে।
+var dataSourceCs = new NpgsqlConnectionStringBuilder(pgConnectionString);
+if (!System.Text.RegularExpressions.Regex.IsMatch(pgConnectionString, @"max(imum)?\s*pool\s*size", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+    dataSourceCs.MaxPoolSize = 30;
+if (!System.Text.RegularExpressions.Regex.IsMatch(pgConnectionString, @"(^|;)\s*timeout\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+    dataSourceCs.Timeout = 30; // pool-এ জায়গার জন্য সর্বোচ্চ কত সেকেন্ড অপেক্ষা
+builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(dataSourceCs.ConnectionString).Build());
 builder.Services.AddSingleton<ICacheService, RedisCacheService>();
 
 // CORS: frontend যে origin থেকে চলে সেগুলো (কমা দিয়ে আলাদা), ডিফল্ট Vite dev server
@@ -58,6 +69,7 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
 app.MapBranchEndpoints();
 app.MapProgramEndpoints();
 app.MapStudentEndpoints();
+app.MapPaymentEndpoints();
 
 app.Run();
 
