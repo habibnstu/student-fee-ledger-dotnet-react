@@ -17,7 +17,7 @@ Copilot বা অন্য কোনো AI tool ব্যবহার করি
 
 - **নিয়ম ও কাঠামো ঠিক করা:** stack, folder, table ও column-এর নাম রাখার নিয়ম, ব্যবসার নিয়ম (discount rounding, receipt নম্বর, lock-এর ক্রম, reverse, বাংলাদেশের দিন) এবং feature-এর ক্রম আমি ঠিক করেছি এবং ChatGPT-র সাহায্যে `CLAUDE.md`-তে গুছিয়ে লিখেছি। Claude Code সেই নিয়ম মেনে কাজ করেছে।
 - **পরিবেশ তৈরি:** WSL2 ও Docker Desktop আমি নিজে install করেছি এবং চালু রেখেছি।
-- **Backend-এর কাঠামো:** Controller, BusinessLayer, Models এই তিন স্তরে সাজাতে আমি নির্দেশ দিয়েছি। এই স্তর-কাঠামো আমি ঠিক করেছি, আর Minimal API থেকে Controller-এ বদলানোর সিদ্ধান্তও আমার।
+- **Backend-এর কাঠামো:** Controller, BusinessLayer, Models এই তিন স্তরে সাজাতে আমি নির্দেশ দিয়েছি। ASP.NET Core Web API-র এই স্তর-কাঠামো আমি design করেছি।
 - **কাজ ভাগ করা:** প্রথমে backend আর frontend-এর খালি project, তারপর backend-কে database-এর সাথে জোড়া, তারপর frontend-কে API-র সাথে। হোম পাতায় server-এর health check দিয়ে শুরু। এরপর একটা একটা করে feature।
 - **প্রতিটা feature নিজে পরীক্ষা:** feature শেষ হলে আমি নিজে data দিয়ে চালিয়ে দেখেছি। ঠিক থাকলে তবেই "next" বলে পরের feature-এ গেছি।
 - **Git ও জমা:** commit-এর নিয়ম আমি ঠিক করেছি, আর push সবসময় আমি নিজে করি। AI কখনো push করেনি।
