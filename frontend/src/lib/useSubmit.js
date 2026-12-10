@@ -9,6 +9,11 @@ export function useSubmit(fn) {
   const [submitting, setSubmitting] = useState(false);
 
   const run = useCallback(async (...args) => {
+    // form-এর submit event হলে সবসময় আগে default আটকাই — lock থাকলেও।
+    // নইলে দ্বিতীয় click-এ browser form-টাকে সাধারণভাবে submit করে পাতা reload করে ফেলে।
+    const first = args[0];
+    if (first && typeof first.preventDefault === 'function') first.preventDefault();
+
     if (locked.current) return undefined;
     locked.current = true;
     setSubmitting(true);
