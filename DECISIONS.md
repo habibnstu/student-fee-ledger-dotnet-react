@@ -78,3 +78,35 @@
 ## F9 বোনাস: Due report
 - **"Branch-এর student" = যে branch-এ ভর্তি হয়েছে** (টাকা অন্য branch-এ নেওয়া হলেও due ভর্তির branch-এর)। কারণ due student-এর, payment-এর নয়। শুধু যাদের due > 0 তালিকায়; প্রতি program-এ সবচেয়ে বেশি due-র ২০০ জন (সংখ্যা ও যোগফল সবসময় সবার, window function দিয়ে এক query-তে)।
 - **due আগের মতোই কোথাও জমা নেই,** প্রতিবার `StudentSql.PaidAmount` (reverse বাদ) দিয়ে বের হয়, তাই reverse করলে report-এ due ফিরে আসে। test-এ details-এর due-র সাথে মিলিয়ে দেখা।
+
+## F9 Load test থেকে পাওয়া তথ্য
+- **Throughput-এর সীমা নকশার ফল, ভুল নয়।** gap-free receipt-এর জন্য প্রতিটা payment ওই branch-এর counter row-এ `UPDATE` করে transaction শেষ পর্যন্ত আটকে রাখে, তাই এক branch-এর payment সারিতে চলে। ২-core laptop-এ (k6, API, Postgres একসাথে) ২ branch-এ ~১০৭ payment/সেকেন্ড, কোনো ব্যর্থতা ছাড়া, হিসাব নির্ভুল। PostgreSQL SEQUENCE নিলে দ্রুত হতো, কিন্তু rollback-এ gap হতো, যা brief-এর শর্তের বিরুদ্ধে।
+- **প্রথম load-test খসড়ায় নিজের ভুল ছিল:** k6-তে `Intl` নেই, collection অনুরোধ আসলে চলছিলই না, ফলে প্রথম সংখ্যা বেশি ভালো দেখাত। ধরা পড়ে Debug থেকে Release-এ গিয়ে সংখ্যা কমে যাওয়ায়, তারপর কারণ খুঁজে ঠিক করা হয়। threshold পরে ২-core laptop অনুযায়ী (p95 < ১৫০০ms) রেখেছি; আসল সংখ্যা README-তে।
+
+## সারসংক্ষেপ
+
+### Brief-এ অস্পষ্ট ছিল, আমি যা ধরেছি
+- **Student কোন branch-এর?** যে branch-এ ভর্তি। Payment যেকোনো branch-এ নেওয়া যায়, receipt সেই branch-এর; due-র report ভর্তির branch-এ।
+- **Discount course-wise কীভাবে ভাগ হবে?** মোট থেকে বের করে largest-remainder-এ ভাগ, যাতে যোগফল মোটের সাথে মেলে (F3)।
+- **Collection report-এ reverse কোন দিনে ও কোন branch-এ?** `ReversedAt`-এর বাংলাদেশি দিনে, মূল payment-এর branch-এ। আগের দিনের report কখনো বদলায় না (F7)।
+- **`receivedAt` কোন রূপে?** শুধু ISO 8601। সময়হীন তারিখ বা `12/08/2026`-এর মতো অস্পষ্ট রূপ 400 (F8-এ test একটা ফাঁক ধরেছিল)।
+- **ভর্তির আগের সময়ে payment?** আটকাইনি (ভর্তি দেরিতে entry হতে পারে)। চাইলে এক লাইনে আটকানো যায়।
+- **Login নেই** বলে cashier-এর পরিচয় নেই: branch নির্বাচনই "কে নিল"-র একমাত্র চিহ্ন।
+
+### মূল trade-off
+- **Gap-free receipt বনাম throughput:** counter row lock, তাই এক branch-এ payment সারিতে (উপরে মাপা)। প্রতি branch আলাদা counter বলে branch বাড়লে সমান্তরালতা বাড়ে।
+- **ছোট connection pool (৩০) ও lock timeout:** ভিড়ে অনুরোধ লাইনে দাঁড়ায় বা 503, কিন্তু Postgres-এর `too many clients` বা অনন্ত অপেক্ষা নেই।
+- **Cache শুধু branch/program:** টাকার হিসাব কখনো cache হয় না; পুরনো মান দেখানোর ঝুঁকির চেয়ে কয়েক ms বেশি ভালো।
+- **Due কোথাও জমা নেই,** প্রতিবার হিসাব। প্রতি student-এ payment যোগ করতে হয়; index আছে, student-প্রতি payment কম বলে সস্তা। report-এ (due, collection) সবার জন্য এই যোগ চলে, ভারী branch-এ ধীর হতে পারে।
+- **Mock নয়, আসল Postgres-এ test:** ধীর ও Docker লাগে, কিন্তু lock/trigger/isolation আসলেই প্রমাণ হয়।
+
+### Production-এ গেলে যা বদলাতাম
+- **Authentication ও cashier পরিচয়:** payment ও reversal-এ "কে করল" সংরক্ষণ; এখন শুধু branch।
+- **Idempotency key-র মেয়াদ ও scope:** এখন key payment-এর সাথে চিরস্থায়ী unique, কোনো user/tenant-এর সাথে বাঁধা নয়।
+- **DB user-এর অধিকার ছেঁটে দেওয়া:** app-এর user-কে `TRUNCATE`/DDL না দেওয়া (trigger `TRUNCATE` আটকায় না), migration আলাদা user দিয়ে।
+- **Search-এ `pg_trgm` index** (এখন `ILIKE` scan), student তালিকায় keyset pagination।
+- **Report-এর জন্য read replica বা সারাংশ table:** বড় data-য় due ও collection-এর যোগ ভারী; দিনের শেষে সারাংশ বা materialized view।
+- **Observability:** structured log, metrics (lock অপেক্ষা, 503 হার), health-এ Redis-এর অবস্থা, tracing।
+- **Reverse-এর অনুমোদন-ধাপ** (এখন যে কেউ করতে পারে) ও audit log।
+- **একাধিক instance আসলে চালিয়ে test:** তত্ত্বে row ও advisory lock যথেষ্ট, কিন্তু স্বয়ংক্রিয় test নেই।
+- **Secret:** connection string ও password environment/secret manager থেকে; docker-compose-এর `postgres/postgres` শুধু local।
