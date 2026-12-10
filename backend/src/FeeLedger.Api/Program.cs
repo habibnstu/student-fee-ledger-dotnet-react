@@ -70,6 +70,7 @@ app.MapBranchEndpoints();
 app.MapProgramEndpoints();
 app.MapStudentEndpoints();
 app.MapPaymentEndpoints();
+app.MapReversalEndpoints();
 
 app.Run();
 

@@ -16,6 +16,9 @@ public class PaymentDto
     public string ReceiptNo { get; set; } = "";
     public int Amount { get; set; }
     public DateTime ReceivedAt { get; set; }
+    // reverse হয়ে থাকলে কবে ও কেন; নইলে null। reverse হওয়া payment জমার হিসাবে গোনা হয় না।
+    public DateTime? ReversedAt { get; set; }
+    public string? ReversalReason { get; set; }
 }
 
 /// <summary>payment তৈরির উত্তর: payment-এর তথ্য + student-এর নতুন মোট জমা ও due।</summary>
@@ -39,8 +42,11 @@ public static class PaymentEndpoints
     }
 
     private const string PaymentSelect =
-        @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt
-          FROM tblPayment p JOIN tblBranch b ON b.BranchId = p.BranchId";
+        @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt,
+                 r.ReversedAt, r.Reason AS ReversalReason
+          FROM tblPayment p
+          JOIN tblBranch b ON b.BranchId = p.BranchId
+          LEFT JOIN tblPaymentReversal r ON r.PaymentId = p.PaymentId";
 
     private static async Task<IResult> Create(
         Guid studentId, CreatePaymentRequest? req, HttpRequest http, NpgsqlDataSource db)
@@ -148,6 +154,8 @@ public static class PaymentEndpoints
         ReceiptNo = p.ReceiptNo,
         Amount = p.Amount,
         ReceivedAt = p.ReceivedAt,
+        ReversedAt = p.ReversedAt,
+        ReversalReason = p.ReversalReason,
         TotalPaid = totalPaid,
         Due = totalPayable - totalPaid,
     };

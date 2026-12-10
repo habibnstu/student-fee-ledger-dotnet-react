@@ -159,10 +159,13 @@ public static class StudentEndpoints
               ORDER BY c.SortOrder", new { studentId });
         student.Courses.AddRange(courses);
 
-        // payment-এর তালিকা, নতুন আগে
+        // payment-এর তালিকা (reverse হওয়াগুলোও, কারণসহ), নতুন আগে
         var payments = await conn.QueryAsync<PaymentDto>(
-            @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt
-              FROM tblPayment p JOIN tblBranch b ON b.BranchId = p.BranchId
+            @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt,
+                     r.ReversedAt, r.Reason AS ReversalReason
+              FROM tblPayment p
+              JOIN tblBranch b ON b.BranchId = p.BranchId
+              LEFT JOIN tblPaymentReversal r ON r.PaymentId = p.PaymentId
               WHERE p.StudentId = @studentId
               ORDER BY p.ReceivedAt DESC, p.ReceiptNo DESC", new { studentId });
         student.Payments.AddRange(payments);
