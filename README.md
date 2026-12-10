@@ -31,7 +31,6 @@
 - **Due report (বোনাস):** branch-এর বাকি টাকা, program অনুযায়ী ভাগ করে।
 - **UI:** সব বার্তা ও error বাংলায়, সব সময় `Asia/Dhaka` সময়ে; server বন্ধ থাকলেও blank page নয়।
 
-## দ্রুত শুরু
 
 ### যা দরকার
 
@@ -239,10 +238,6 @@ Migration ফাইল `001`–`006`: branch, program/course, student, payment, 
 
 ## সমস্যা হলে
 
-- **backend চালু হয় না, `Failed to connect to 127.0.0.1:5433`:** Docker চালু নেই বা container ওঠেনি। `docker compose up -d` দিন, `docker ps` দিয়ে দেখুন।
-- **`5433` বা `6379` port দখল:** অন্য কিছু ওই port ব্যবহার করছে। `docker-compose.yml`-এর port বদলান এবং `ConnectionStrings__Postgres` / `Redis__ConnectionString` মেলান।
-- **frontend-এ "সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না":** backend চালু নেই বা `VITE_API_URL` ভুল।
-- **browser-এ CORS error:** frontend অন্য port-এ চললে `Cors__Origins`-এ সেই origin দিন।
-- **`dotnet test` সংযোগ পায় না:** `docker compose up -d` দিন; Postgres-এর admin connection আলাদা হলে `TEST_POSTGRES_ADMIN` দিন।
-- **`npm run e2e` Chrome পায় না:** `CHROME_PATH` দিন।
-- **সব data মুছে নতুন করে শুরু:** `docker compose down -v`, তারপর আবার `docker compose up -d`।
+- **`Failed to connect to 127.0.0.1:5433`:** Docker চালু নেই। `docker compose up -d` দিন।
+- **`5433` বা `6379` port দখল:** `docker-compose.yml`-এর port বদলে `ConnectionStrings__Postgres` / `Redis__ConnectionString` মেলান।
+- **সব data মুছে নতুন করে শুরু:** `docker compose down -v`, তারপর `docker compose up -d`।
