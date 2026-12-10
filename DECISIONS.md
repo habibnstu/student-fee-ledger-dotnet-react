@@ -32,3 +32,12 @@
 - **Student-এ ভর্তির branch সেভ হয়** (`BranchId`), কারণ branch-এর due report "ওই branch-এ ভর্তি হওয়া student" দিয়ে হবে। Payment যে branch-এ নেওয়া হোক, student-এর branch বদলায় না।
 - **ভর্তিতে Idempotency-Key নেই** (শুধু payment-এ লাগবে, brief অনুযায়ী)। Double-click UI-র `useSubmit` আটকায়; তবে নেটওয়ার্ক retry-তে একই student দুইবার ঢুকতে পারে। Production-এ এখানেও key দিতাম।
 - **Course যে program-এর, student সেই program-এরই হবে, এটা app যাচাই করে** (DB-র composite FK নয়), কারণ `tblCourse`-এর committed migration বদলানো যাবে না।
+
+## F4 তালিকা ও details
+- **এই feature-এ নতুন table নেই** (`tblPayment` F5-এ)। তাই এখন `totalPaid = 0`, `due = totalPayable`। `due` কোথাও সেভ হয় না, কোডে `totalPayable − totalPaid` হিসেবে বের হয়, F5-এ শুধু `totalPaid`-এর উৎস (reverse না হওয়া payment-এর যোগফল) বসবে।
+- **`GET /students` পাতা ভাগ করা** (`limit` ডিফল্ট ২০, সর্বোচ্চ ১০০; `offset`) এবং `{items, total, limit, offset}` আকারে। Brief-এ "সব student" বলা আছে, কিন্তু ভর্তির মৌসুমে হাজার হাজার student একসাথে আনলে ধীর হয়। নতুন ভর্তি আগে দেখায়।
+- **খোঁজা:** নাম বা মোবাইলের যেকোনো অংশ মিললেই (`ILIKE '%…%'`)। নামে বড়/ছোট হাত নির্বিশেষে। `%` ও `_` সাধারণ অক্ষর হিসেবে ধরা হয় (escape করা), তাই "100%" খুঁজলে সবাই আসে না। লেখা সংখ্যা হলে (বাংলা অঙ্ক, `+88`, ফাঁকা, `-` সহ) মোবাইলেও খোঁজে। **Production-এ লক্ষ লক্ষ student হলে** `pg_trgm` GIN index লাগবে; এখন সেটা বানাইনি কারণ extension-এর অনুমতি সব জায়গায় থাকে না, আর কয়েক হাজার সারিতে সাধারণ scan-ই যথেষ্ট দ্রুত।
+- **Details-এ course-wise অঙ্ক `tblStudentCourse` থেকে** (ভর্তির সময়ের সেভ করা), `tblCourse.Fee` থেকে নয়। তাই fee বদলালে details ও তালিকা দুটোই অপরিবর্তিত থাকে (test-এ ৯৯,৯৯৯ করেও যাচাই)।
+- **তালিকা সব branch-এর student দেখায়** (branch অনুযায়ী ছাঁকা নয়), কারণ brief-এ "সব student" এবং student যেকোনো branch-এর কাউন্টারে টাকা দিতে পারে। প্রতি সারিতে ভর্তির branch দেখানো হয়।
+- **UI-তে খোঁজার request বাতিল হয়** (`AbortController`), আর লেখা থামার ৩৫০ms পরে খোঁজা হয়। নইলে দ্রুত লেখার সময় পুরনো উত্তর নতুনটাকে ঢেকে দিতে পারত।
+- **`useSubmit`-এর bug:** আসল browser-এ test করে দেখা গেল দ্রুত দুইবার চাপলে দ্বিতীয় click lock-এ আটকে যায় কিন্তু `preventDefault()` ডাকা হয় না, ফলে browser পুরো পাতা reload করে। এখন lock-এর আগেই `preventDefault()` ডাকা হয়।
