@@ -3,7 +3,7 @@
 একটা প্রশিক্ষণ প্রতিষ্ঠানের student-এর **fee, payment, reverse, দৈনিক collection ও due-র হিসাব**। Login নেই; উপরের dropdown থেকে branch বেছে নিলে টাকা সেই branch-এর নামে নেওয়া হয়।
 
 **Stack**
-- **Backend:** .NET 8 Minimal API, Dapper, Npgsql, DbUp (migration)
+- **Backend:** ASP.NET Core Web API (.NET 8, Controller), Dapper, Npgsql, DbUp (migration)
 - **Database:** PostgreSQL 16
 - **Cache:** Redis 7 (শুধু branch ও program তালিকা; ডাউন হলেও app চলে)
 - **Frontend:** React 18, Vite, react-router-dom, plain JSX

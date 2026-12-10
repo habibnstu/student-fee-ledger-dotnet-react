@@ -1,6 +1,8 @@
 using System.Globalization;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Reports;
@@ -44,18 +46,22 @@ public class CollectionReportDto
     public List<CollectionReversalRow> Reversals { get; set; } = new();
 }
 
-public static class CollectionEndpoints
+[Route("branches/{branchId:guid}/collections")]
+public class CollectionsController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+
+    public CollectionsController(NpgsqlDataSource db)
+    {
+        this.db = db;
+    }
+
     // "দিন" = বাংলাদেশের দিন (UTC+6, কোনো daylight saving নেই), server যে timezone-এই চলুক।
     private static readonly TimeSpan Dhaka = TimeSpan.FromHours(6);
     private const int ListLimit = 1000;
 
-    public static void MapCollectionEndpoints(this IEndpointRouteBuilder app)
-    {
-        app.MapGet("/branches/{branchId:guid}/collections", Get).WithTags("Reports");
-    }
-
-    private static async Task<IResult> Get(Guid branchId, string? date, NpgsqlDataSource db)
+    [HttpGet]
+    public async Task<IActionResult> Get(Guid branchId, string? date)
     {
         if (string.IsNullOrWhiteSpace(date)
             || !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
@@ -103,7 +109,7 @@ public static class CollectionEndpoints
 
         await tx.CommitAsync();
 
-        return Results.Ok(new CollectionReportDto
+        return Ok(new CollectionReportDto
         {
             Date = date,
             BranchId = branch.BranchId,

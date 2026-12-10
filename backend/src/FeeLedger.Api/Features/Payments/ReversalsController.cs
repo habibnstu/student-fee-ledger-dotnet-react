@@ -1,6 +1,8 @@
 using Dapper;
 using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Payments;
@@ -19,16 +21,20 @@ public class ReversalResultDto
     public int Due { get; set; }
 }
 
-public static class ReversalEndpoints
+[Route("payments/{paymentId:guid}/reversal")]
+public class ReversalsController : ControllerBase
 {
-    private const int MaxReasonLength = 500;
+    private readonly NpgsqlDataSource db;
 
-    public static void MapReversalEndpoints(this IEndpointRouteBuilder app)
+    public ReversalsController(NpgsqlDataSource db)
     {
-        app.MapPost("/payments/{paymentId:guid}/reversal", Reverse).WithTags("Payments");
+        this.db = db;
     }
 
-    private static async Task<IResult> Reverse(Guid paymentId, ReversePaymentRequest? req, NpgsqlDataSource db)
+    private const int MaxReasonLength = 500;
+
+    [HttpPost]
+    public async Task<IActionResult> Reverse(Guid paymentId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReversePaymentRequest? req)
     {
         var reason = req?.Reason?.Trim();
         if (string.IsNullOrEmpty(reason))
@@ -76,7 +82,7 @@ public static class ReversalEndpoints
             $"SELECT {StudentSql.PaidAmount("@studentId")}", new { studentId }, tx);
         await tx.CommitAsync();
 
-        return Results.Created($"/students/{studentId}", new ReversalResultDto
+        return Created($"/students/{studentId}", new ReversalResultDto
         {
             PaymentId = paymentId,
             StudentId = studentId,

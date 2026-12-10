@@ -1,5 +1,7 @@
 using Dapper;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Programs;
@@ -24,21 +26,22 @@ public record CreateCourseRequest(string? Name, int? Fee);
 public record CreateProgramRequest(string? Name, List<CreateCourseRequest>? Courses);
 public record UpdateCourseFeeRequest(int? Fee);
 
-public static class ProgramEndpoints
+[Route("")]
+public class ProgramsController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+    private readonly ICacheService cache;
+
+    public ProgramsController(NpgsqlDataSource db, ICacheService cache)
+    {
+        this.db = db;
+        this.cache = cache;
+    }
+
     public const int MaxFee = 10_000_000;
     private const int MaxCourses = 50;
     // Redis-এ কত সময় থাকবে। লেখার সময় cache মুছে ফেলা হয়; এটা শুধু মুছে ফেলার সাথে পড়ার দৌড় হলে ভুল cache কতক্ষণ থাকবে তার সীমা।
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
-
-    public static void MapProgramEndpoints(this IEndpointRouteBuilder app)
-    {
-        var programs = app.MapGroup("/programs").WithTags("Programs");
-        programs.MapGet("", GetAll);
-        programs.MapPost("", Create);
-
-        app.MapPatch("/courses/{courseId:guid}", UpdateFee).WithTags("Courses");
-    }
 
     /// <summary>
     /// Cache ছাড়া সরাসরি DB থেকে program ও course আনে। ভর্তির (F3) সময় fee সবসময় এই পথে
@@ -58,13 +61,15 @@ public static class ProgramEndpoints
         return programs;
     }
 
-    private static async Task<IResult> GetAll(NpgsqlDataSource db, ICacheService cache)
+    [HttpGet("programs")]
+    public async Task<IActionResult> GetAll()
     {
         var list = await cache.GetOrCreateAsync(CacheKeys.Programs, CacheTtl, () => LoadAllFromDb(db));
-        return Results.Ok(list);
+        return Ok(list);
     }
 
-    private static async Task<IResult> Create(CreateProgramRequest? req, NpgsqlDataSource db, ICacheService cache)
+    [HttpPost("programs")]
+    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateProgramRequest? req)
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -121,10 +126,11 @@ public static class ProgramEndpoints
         }
 
         await cache.RemoveAsync(CacheKeys.Programs);
-        return Results.Created($"/programs/{program.ProgramId}", program);
+        return Created($"/programs/{program.ProgramId}", program);
     }
 
-    private static async Task<IResult> UpdateFee(Guid courseId, UpdateCourseFeeRequest? req, NpgsqlDataSource db, ICacheService cache)
+    [HttpPatch("courses/{courseId:guid}")]
+    public async Task<IActionResult> UpdateFee(Guid courseId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UpdateCourseFeeRequest? req)
     {
         var fee = ValidateFee(req?.Fee, "");
 
@@ -136,7 +142,7 @@ public static class ProgramEndpoints
             throw AppException.NotFound("COURSE_NOT_FOUND", "এই course পাওয়া যায়নি।");
 
         await cache.RemoveAsync(CacheKeys.Programs);
-        return Results.Ok(course);
+        return Ok(course);
     }
 
     private static int ValidateFee(int? fee, string who)

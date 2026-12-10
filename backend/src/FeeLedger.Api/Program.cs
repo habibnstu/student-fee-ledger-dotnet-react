@@ -1,9 +1,4 @@
 using Dapper;
-using FeeLedger.Api.Features.Branches;
-using FeeLedger.Api.Features.Payments;
-using FeeLedger.Api.Features.Programs;
-using FeeLedger.Api.Features.Reports;
-using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
 
@@ -37,6 +32,8 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
+// Controller-ভিত্তিক Web API। ModelStateFilter ভুল input-এ বাংলা 400 দেয় ([ApiController]-এর নিজস্ব ইংরেজি ProblemDetails নয়)
+builder.Services.AddControllers(o => o.Filters.Add<ModelStateFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -67,13 +64,7 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
     }
 }).WithTags("Health");
 
-app.MapBranchEndpoints();
-app.MapProgramEndpoints();
-app.MapStudentEndpoints();
-app.MapPaymentEndpoints();
-app.MapReversalEndpoints();
-app.MapCollectionEndpoints();
-app.MapDueEndpoints();
+app.MapControllers();
 
 app.Run();
 

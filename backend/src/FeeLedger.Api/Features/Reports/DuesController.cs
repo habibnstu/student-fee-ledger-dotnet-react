@@ -1,6 +1,8 @@
 using Dapper;
 using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Reports;
@@ -40,15 +42,18 @@ public class DueReportDto
     public List<DueProgramGroup> Programs { get; set; } = new();
 }
 
-public static class DueEndpoints
+[Route("branches/{branchId:guid}/dues")]
+public class DuesController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+
+    public DuesController(NpgsqlDataSource db)
+    {
+        this.db = db;
+    }
+
     // প্রতি program-এ সবচেয়ে বেশি due-র এতজন দেখাই; যোগফল ও সংখ্যা সবসময় সবার
     private const int PerProgramLimit = 200;
-
-    public static void MapDueEndpoints(this IEndpointRouteBuilder app)
-    {
-        app.MapGet("/branches/{branchId:guid}/dues", Get).WithTags("Reports");
-    }
 
     private class Row
     {
@@ -70,7 +75,8 @@ public static class DueEndpoints
     /// Branch-এর due report, program অনুযায়ী ভাগ করে। "Branch-এর student" = যে branch-এ ভর্তি হয়েছে।
     /// শুধু যাদের due &gt; 0। due কোথাও জমা থাকে না: প্রতিবার totalPayable − (reverse না হওয়া payment) থেকে বের হয়।
     /// </summary>
-    private static async Task<IResult> Get(Guid branchId, NpgsqlDataSource db)
+    [HttpGet]
+    public async Task<IActionResult> Get(Guid branchId)
     {
         await using var conn = await db.OpenConnectionAsync();
         await using var tx = await conn.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);
@@ -128,6 +134,6 @@ public static class DueEndpoints
         report.TotalPayable = report.Programs.Sum(p => p.TotalPayable);
         report.TotalPaid = report.Programs.Sum(p => p.TotalPaid);
         report.TotalDue = report.Programs.Sum(p => p.TotalDue);
-        return Results.Ok(report);
+        return Ok(report);
     }
 }

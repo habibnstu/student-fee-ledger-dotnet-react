@@ -164,3 +164,7 @@ Brief-এ শুধু মোট discount-এর নিয়ম আছে, ক�
   - প্রথম খসড়া পুরো পাতায় বাংলা খুঁজত, কিন্তু মেনুতেই বাংলা থাকায় error না দেখালেও পাস হতো। এখন শুধু মূল অংশে নির্দিষ্ট error-বার্তা খোঁজে।
   - এতে `/report`-এর একটা ত্রুটি ধরা পড়েছে (server বন্ধ হলে আসল সমস্যার বদলে "branch বাছুন" দেখাত) এবং ঠিক করা হয়েছে।
 - **Load test-এর প্রথম খসড়ায় আমার ভুল ছিল।** k6-তে `Intl` নেই, collection অনুরোধ আসলে চলছিলই না, তাই প্রথম সংখ্যা বেশি ভালো দেখাত। Debug থেকে Release-এ গিয়ে সংখ্যা কমে যাওয়ায় ধরা পড়ে, তারপর কারণ খুঁজে ঠিক করেছি। Threshold ২-core laptop অনুযায়ী (p95 < ১৫০০ms) রেখেছি। আসল সংখ্যা README-তে।
+
+### Controller-ভিত্তিক Web API
+- **API Controller দিয়ে লেখা** (`Features/*/…Controller.cs`), প্রতিটা বিষয়ের একটা করে (Branches, Programs, Students, Payments, Reversals, Collections, Dues)। প্রথমে Minimal API ছিল; পরে Controller-এ বদলানো হয়েছে। SQL, lock, transaction, Idempotency, receipt-এর লজিক হুবহু আগের মতো, শুধু route ও return ধরন বদলেছে।
+- **`[ApiController]` ব্যবহার করিনি।** ওটা ভুল input-এ নিজের ইংরেজি ProblemDetails 400 দেয়, যা "সব error বাংলা `{code, message}`" নিয়ম ভাঙে। তাই একটা global `ModelStateFilter` ভাঙা JSON, ভুল ধরনের মান ও ভুল query-তে আগের মতোই বাংলা `INVALID_REQUEST` (400) দেয়।

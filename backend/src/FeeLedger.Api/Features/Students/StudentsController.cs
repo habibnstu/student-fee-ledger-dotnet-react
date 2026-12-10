@@ -2,6 +2,8 @@ using FeeLedger.Api.Features.Payments;
 using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Students;
@@ -68,18 +70,18 @@ public record CreateStudentRequest(
     List<Guid>? CourseIds,
     decimal? DiscountPercent);
 
-public static class StudentEndpoints
+[Route("students")]
+public class StudentsController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+
+    public StudentsController(NpgsqlDataSource db)
+    {
+        this.db = db;
+    }
+
     private const int MaxCourses = 50;
     private static readonly Regex MobilePattern = new(@"^01[3-9]\d{8}$", RegexOptions.Compiled);
-
-    public static void MapStudentEndpoints(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/students").WithTags("Students");
-        group.MapPost("", Create);
-        group.MapGet("", List);
-        group.MapGet("/{studentId:guid}", GetById);
-    }
 
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
@@ -88,7 +90,8 @@ public static class StudentEndpoints
     /// সব student, due সহ। q দিলে নাম (অংশ মিললেই) বা মোবাইল (অংশ মিললেই) দিয়ে খোঁজে।
     /// পাতা ভাগ করা: ভর্তির মৌসুমে হাজার হাজার student একসাথে আনা হয় না।
     /// </summary>
-    private static async Task<IResult> List(string? q, int? limit, int? offset, NpgsqlDataSource db)
+    [HttpGet]
+    public async Task<IActionResult> List(string? q, int? limit, int? offset)
     {
         var take = limit ?? DefaultPageSize;
         var skip = offset ?? 0;
@@ -131,10 +134,11 @@ public static class StudentEndpoints
                ORDER BY s.CreatedAt DESC, s.StudentId
                LIMIT @take OFFSET @skip", parameters)).ToList();
 
-        return Results.Ok(new StudentListResponse(items, total, take, skip));
+        return Ok(new StudentListResponse(items, total, take, skip));
     }
 
-    private static async Task<IResult> GetById(Guid studentId, NpgsqlDataSource db)
+    [HttpGet("{studentId:guid}")]
+    public async Task<IActionResult> GetById(Guid studentId)
     {
         await using var conn = await db.OpenConnectionAsync();
         var student = await conn.QuerySingleOrDefaultAsync<StudentDetailDto>(
@@ -170,7 +174,7 @@ public static class StudentEndpoints
               ORDER BY p.ReceivedAt DESC, p.ReceiptNo DESC", new { studentId });
         student.Payments.AddRange(payments);
 
-        return Results.Ok(student);
+        return Ok(student);
     }
 
     // LIKE-এর বিশেষ চিহ্ন (% _ \) সাধারণ অক্ষর হিসেবে খুঁজি
@@ -193,7 +197,8 @@ public static class StudentEndpoints
         return digits.Length == 0 ? null : digits;
     }
 
-    private static async Task<IResult> Create(CreateStudentRequest? req, NpgsqlDataSource db)
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateStudentRequest? req)
     {
         // ---- input যাচাই ----
         var name = req?.Name?.Trim();
@@ -280,7 +285,7 @@ public static class StudentEndpoints
         student.BranchName = branchName;
         student.ProgramName = programName;
         student.DiscountPercent = student.DiscountBp / 100m;
-        return Results.Created($"/students/{student.StudentId}", student);
+        return Created($"/students/{student.StudentId}", student);
     }
 
     /// <summary>বাংলা অঙ্ক, ফাঁকা, '-', +88/88 কোড সরিয়ে 01XXXXXXXXX রূপে আনে। ভুল হলে null।</summary>

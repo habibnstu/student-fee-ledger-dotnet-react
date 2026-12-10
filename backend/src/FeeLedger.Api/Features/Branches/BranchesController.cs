@@ -1,5 +1,7 @@
 using Dapper;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Branches;
@@ -14,23 +16,26 @@ public class BranchDto
 
 public record CreateBranchRequest(string? Name, int? BranchNo);
 
-public static class BranchEndpoints
+[Route("branches")]
+public class BranchesController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+    private readonly ICacheService cache;
+
+    public BranchesController(NpgsqlDataSource db, ICacheService cache)
+    {
+        this.db = db;
+        this.cache = cache;
+    }
+
     // একসাথে অনেকে branch তৈরি করলে নতুন BranchNo বাছাই যেন সিরিয়ালে হয়
     private const long BranchNoLockKey = 7_265_002;
-
-    public static void MapBranchEndpoints(this IEndpointRouteBuilder app)
-    {
-        var group = app.MapGroup("/branches").WithTags("Branches");
-
-        group.MapGet("", GetAll);
-        group.MapPost("", Create);
-    }
 
     // মুছে ফেলার সাথে পড়ার দৌড় হলে ভুল cache কতক্ষণ থাকবে তার সীমা
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
-    private static async Task<IResult> GetAll(NpgsqlDataSource db, ICacheService cache)
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
     {
         var rows = await cache.GetOrCreateAsync(CacheKeys.Branches, CacheTtl, async () =>
         {
@@ -39,10 +44,11 @@ public static class BranchEndpoints
                 "SELECT BranchId, BranchNo, Name, CreatedAt FROM tblBranch ORDER BY BranchNo");
             return list.ToList();
         });
-        return Results.Ok(rows);
+        return Ok(rows);
     }
 
-    private static async Task<IResult> Create(CreateBranchRequest? req, NpgsqlDataSource db, ICacheService cache)
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateBranchRequest? req)
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -81,7 +87,7 @@ public static class BranchEndpoints
 
             await tx.CommitAsync();
             await cache.RemoveAsync(CacheKeys.Branches);
-            return Results.Created($"/branches/{branch.BranchId}", branch);
+            return Created($"/branches/{branch.BranchId}", branch);
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {

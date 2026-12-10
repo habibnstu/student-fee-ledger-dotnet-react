@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Npgsql;
 
 namespace FeeLedger.Api.Features.Payments;
@@ -31,15 +33,18 @@ public class PaymentResultDto : PaymentDto
 // receivedAt একটা লেখা (ISO-8601), কারণ timezone ছাড়া এলে সেটা বাংলাদেশ সময় ধরতে হবে — server-এর timezone নয়
 public record CreatePaymentRequest(int? Amount, string? ReceivedAt, Guid? BranchId);
 
-public static class PaymentEndpoints
+[Route("students/{studentId:guid}/payments")]
+public class PaymentsController : ControllerBase
 {
+    private readonly NpgsqlDataSource db;
+
+    public PaymentsController(NpgsqlDataSource db)
+    {
+        this.db = db;
+    }
+
     public static readonly TimeSpan Dhaka = TimeSpan.FromHours(6);
     private static readonly Regex HasOffset = new(@"(Z|z|[+-]\d{2}(:?\d{2})?)$", RegexOptions.Compiled);
-
-    public static void MapPaymentEndpoints(this IEndpointRouteBuilder app)
-    {
-        app.MapPost("/students/{studentId:guid}/payments", Create).WithTags("Payments");
-    }
 
     private const string PaymentSelect =
         @"SELECT p.PaymentId, p.StudentId, p.BranchId, b.Name AS BranchName, p.ReceiptNo, p.Amount, p.ReceivedAt,
@@ -48,11 +53,12 @@ public static class PaymentEndpoints
           JOIN tblBranch b ON b.BranchId = p.BranchId
           LEFT JOIN tblPaymentReversal r ON r.PaymentId = p.PaymentId";
 
-    private static async Task<IResult> Create(
-        Guid studentId, CreatePaymentRequest? req, HttpRequest http, NpgsqlDataSource db)
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        Guid studentId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreatePaymentRequest? req)
     {
         // ---- input যাচাই (DB ছোঁয়ার আগে) ----
-        var key = http.Headers["Idempotency-Key"].ToString().Trim();
+        var key = Request.Headers["Idempotency-Key"].ToString().Trim();
         if (key.Length == 0)
             throw AppException.BadRequest("IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header দেওয়া হয়নি।");
         if (key.Length > 100)
@@ -90,8 +96,8 @@ public static class PaymentEndpoints
             // একই অনুরোধ আবার এসেছে (double-click বা retry): আগের payment-ই ফেরত, নতুন কিছু তৈরি হয় না
             var paidNow = await conn.ExecuteScalarAsync<int>(
                 $"SELECT {StudentSql.PaidAmount("@studentId")}", new { studentId }, tx);
-            http.HttpContext.Response.Headers["Idempotent-Replayed"] = "true";
-            return Results.Ok(ToResult(existing, paidNow, student.TotalPayable));
+            Response.Headers["Idempotent-Replayed"] = "true";
+            return Ok(ToResult(existing, paidNow, student.TotalPayable));
         }
 
         // ---- ৩. due হিসাব। বেশি হলে 422, এখনো counter ছোঁয়া হয়নি তাই কোনো receipt নম্বর খরচ হয়নি ----
@@ -142,7 +148,7 @@ public static class PaymentEndpoints
             PaymentSelect + " WHERE p.IdempotencyKey = @key", new { key }, tx);
         await tx.CommitAsync();
 
-        return Results.Created($"/students/{studentId}", ToResult(created, paid + amount, student.TotalPayable));
+        return Created($"/students/{studentId}", ToResult(created, paid + amount, student.TotalPayable));
     }
 
     private static PaymentResultDto ToResult(PaymentDto p, int totalPaid, int totalPayable) => new()
