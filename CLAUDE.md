@@ -17,7 +17,7 @@
 9. Commit message: `feat:`, `fix:`, `test:`, `docs:`, `chore:` (ছোট ও ঘন ঘন)।
 
 ## Stack
-- Backend: C# .NET 8 Web API (Minimal API), **Dapper + Npgsql**, **DbUp** (SQL ফাইল `backend/src/FeeLedger.Api/db/`, dll-এ embed, startup-এ নিজে চলে, advisory lock সহ)।
+- Backend: C# .NET 8 Web API (Controller), **Dapper + Npgsql**, **DbUp** (SQL ফাইল `backend/src/FeeLedger.Api/db/`, dll-এ embed, startup-এ নিজে চলে, advisory lock সহ)।
 - DB: PostgreSQL 16। Cache: Redis (শুধু branch/program তালিকা, Redis ডাউন হলেও app চলবে)।
 - Frontend: React 18 + Vite + react-router-dom, plain JSX।
 - Backend `http://localhost:8080`। Postgres/Redis connection ও frontend-এর API URL **environment variable** দিয়ে বদলানো যাবে (`ConnectionStrings__Postgres`, `Redis__ConnectionString`, `VITE_API_URL`)।
