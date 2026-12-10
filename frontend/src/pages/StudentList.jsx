@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import Icon, { PageTitle } from '../components/Icon.jsx';
 import { formatNumber, formatTaka } from '../lib/format.js';
 
 const PAGE_SIZE = 20;
@@ -51,7 +52,7 @@ export default function StudentList() {
 
   return (
     <section>
-      <h1>Students</h1>
+      <PageTitle icon="users">Students</PageTitle>
 
       <div className="card">
         <label className="field">
@@ -93,6 +94,7 @@ export default function StudentList() {
                       <th className="num">Total payable</th>
                       <th className="num">Total paid</th>
                       <th className="num">Due</th>
+                      <th className="action-col">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -107,6 +109,16 @@ export default function StudentList() {
                         <td className="num">{formatTaka(s.totalPayable)}</td>
                         <td className="num">{formatTaka(s.totalPaid)}</td>
                         <td className={s.due > 0 ? 'num due' : 'num paid'}>{formatTaka(s.due)}</td>
+                        <td className="action-col">
+                          <Link
+                            to={`/students/${s.studentId}`}
+                            className="icon-btn"
+                            title="View details"
+                            aria-label={`View details of ${s.name}`}
+                          >
+                            <Icon name="eye" size={18} />
+                          </Link>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -117,13 +129,15 @@ export default function StudentList() {
             {total > 0 && (
               <div className="pager">
                 <button type="button" className="secondary" disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)}>
-                  ← Previous
+                  <Icon name="arrowLeft" size={16} />
+                  Previous
                 </button>
                 <span>
                   {formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}
                 </span>
                 <button type="button" className="secondary" disabled={page >= lastPage || loading} onClick={() => setPage((p) => p + 1)}>
-                  Next →
+                  Next
+                  <Icon name="arrowRight" size={16} />
                 </button>
               </div>
             )}

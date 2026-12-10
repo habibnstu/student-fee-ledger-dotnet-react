@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useBranch } from './BranchContext.jsx';
+import Icon from './Icon.jsx';
 
 function BranchPicker() {
   const { branches, loading, error, reload, selectedId, select } = useBranch();
@@ -30,6 +31,7 @@ function BranchPicker() {
 
   return (
     <label className="branch-picker">
+      <Icon name="building" size={16} />
       Your branch:
       <select value={selectedId} onChange={(e) => select(e.target.value)}>
         {branches.map((b) => (
@@ -46,16 +48,35 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-title">Student Fee and Due Ledger</div>
+        <div className="topbar-title">
+          <Icon name="receipt" size={20} />
+          <span>Student Fee and Due Ledger</span>
+        </div>
         <nav className="nav">
           <NavLink to="/" end>
+            <Icon name="home" size={16} />
             Home
           </NavLink>
-          <NavLink to="/setup">Setup</NavLink>
-          <NavLink to="/admission">Admission</NavLink>
-          <NavLink to="/students">Students</NavLink>
-          <NavLink to="/report">Collection</NavLink>
-          <NavLink to="/dues">Due report</NavLink>
+          <NavLink to="/setup">
+            <Icon name="settings" size={16} />
+            Setup
+          </NavLink>
+          <NavLink to="/admission">
+            <Icon name="userPlus" size={16} />
+            Admission
+          </NavLink>
+          <NavLink to="/students">
+            <Icon name="users" size={16} />
+            Students
+          </NavLink>
+          <NavLink to="/report">
+            <Icon name="banknote" size={16} />
+            Collection
+          </NavLink>
+          <NavLink to="/dues">
+            <Icon name="alert" size={16} />
+            Due report
+          </NavLink>
         </nav>
         <div className="topbar-spacer" />
         <BranchPicker />

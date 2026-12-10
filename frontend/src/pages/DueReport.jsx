@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import Icon, { PageTitle } from '../components/Icon.jsx';
 import { useBranch } from '../components/BranchContext.jsx';
 import { formatNumber, formatTaka } from '../lib/format.js';
 
@@ -34,14 +35,11 @@ export default function DueReport() {
 
   return (
     <div>
-      <h1>Due report</h1>
-      <p className="muted">
-        Students admitted at this branch who still owe money, grouped by program. Reversed payments are not counted as paid, so reversing a payment brings the due back.
-      </p>
-
+      <PageTitle icon="alert">Due report</PageTitle>
       <div className="card">
         <div className="form-row">
           <button type="button" className="secondary" onClick={retry} disabled={loading || !branch}>
+            <Icon name="refresh" size={16} />
             Reload
           </button>
         </div>
@@ -128,8 +126,8 @@ export default function DueReport() {
                         </td>
                         <td>{s.mobile}</td>
                         <td className="num">{formatTaka(s.totalPayable)}</td>
-                        <td className="paid">{formatTaka(s.totalPaid)}</td>
-                        <td className="due">{formatTaka(s.due)}</td>
+                        <td className="num paid">{formatTaka(s.totalPaid)}</td>
+                        <td className="num due">{formatTaka(s.due)}</td>
                       </tr>
                     ))}
                   </tbody>

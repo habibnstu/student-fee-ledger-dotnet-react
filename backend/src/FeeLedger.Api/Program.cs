@@ -33,6 +33,7 @@ builder.Services.AddScoped<PaymentsService>();
 builder.Services.AddScoped<ReversalsService>();
 builder.Services.AddScoped<CollectionsService>();
 builder.Services.AddScoped<DuesService>();
+builder.Services.AddScoped<DashboardService>();
 
 // CORS: frontend যে origin থেকে চলে সেগুলো (কমা দিয়ে আলাদা), ডিফল্ট Vite dev server
 var corsOrigins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:5173")

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import Icon, { PageTitle } from '../components/Icon.jsx';
 import { useBranch } from '../components/BranchContext.jsx';
 import { formatDate, formatDateTime, formatNumber, formatTaka } from '../lib/format.js';
 
@@ -45,11 +46,7 @@ export default function Report() {
 
   return (
     <div>
-      <h1>Daily collection</h1>
-      <p className="muted">
-        A day means a Bangladesh day (12:00 AM to the next 12:00 AM). A payment is counted on the day it was received and a reversal on the day it was made. Reversing a payment later does not change earlier figures.
-      </p>
-
+      <PageTitle icon="banknote">Daily collection</PageTitle>
       <div className="card">
         <div className="form-row">
           <label>
@@ -57,9 +54,11 @@ export default function Report() {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <button type="button" className="secondary" onClick={() => setDate(dhakaToday())}>
+            <Icon name="calendar" size={16} />
             Today
           </button>
           <button type="button" className="secondary" onClick={retry} disabled={loading || !branch}>
+            <Icon name="refresh" size={16} />
             Reload
           </button>
         </div>

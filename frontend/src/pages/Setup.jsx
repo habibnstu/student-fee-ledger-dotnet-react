@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import Icon, { PageTitle } from '../components/Icon.jsx';
 import { useBranch } from '../components/BranchContext.jsx';
 import ProgramSection from '../components/ProgramSection.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -45,7 +46,7 @@ function BranchSection() {
     <div className="card">
       <h2>Branch</h2>
 
-      <form onSubmit={submit} className="form-row" noValidate>
+      <form onSubmit={submit} className="form-row inline-actions" noValidate>
         <label>
           Name
           <input
@@ -67,6 +68,7 @@ function BranchSection() {
           />
         </label>
         <button type="submit" disabled={submitting}>
+          <Icon name="plus" size={16} />
           {submitting ? 'Creating…' : 'Create branch'}
         </button>
       </form>
@@ -75,7 +77,6 @@ function BranchSection() {
           {formError}
         </p>
       )}
-      <p className="muted">The branch number becomes the first 3 digits of the receipt number (e.g. 001 → 0010000001).</p>
 
       <h3>All branches</h3>
       {loading && branches.length === 0 && <p>Loading…</p>}
@@ -115,9 +116,11 @@ function BranchSection() {
 export default function Setup() {
   return (
     <section>
-      <h1>Setup (admin)</h1>
-      <BranchSection />
-      <ProgramSection />
+      <PageTitle icon="settings">Setup (admin)</PageTitle>
+      <div className="two-col">
+        <BranchSection />
+        <ProgramSection />
+      </div>
     </section>
   );
 }

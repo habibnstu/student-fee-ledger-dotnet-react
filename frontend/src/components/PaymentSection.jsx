@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useBranch } from './BranchContext.jsx';
+import Icon from './Icon.jsx';
 import { useToast } from './Toast.jsx';
 import { formatDateTime, formatTaka, parseWholeNumber } from '../lib/format.js';
 import { newIdempotencyKey } from '../lib/idempotency.js';
@@ -115,6 +116,7 @@ export default function PaymentSection({ student, onChanged }) {
               Full due ({formatTaka(due)})
             </button>
             <button type="submit" disabled={submitting || !branch}>
+              <Icon name="wallet" size={16} />
               {submitting ? 'Processing…' : 'Take payment'}
             </button>
           </div>
@@ -144,11 +146,12 @@ export default function PaymentSection({ student, onChanged }) {
                 <th>Received at</th>
                 <th>Branch</th>
                 <th>Status / action</th>
+                <th className="action-col">Receipt</th>
               </tr>
             </thead>
             <tbody>
               {student.payments.map((p) => (
-                <PaymentRow key={p.paymentId} payment={p} onChanged={onChanged} />
+                <PaymentRow key={p.paymentId} payment={p} student={student} onChanged={onChanged} />
               ))}
             </tbody>
           </table>

@@ -1,20 +1,30 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import Icon from './Icon.jsx';
 import { useToast } from './Toast.jsx';
 import { formatDateTime, formatTaka } from '../lib/format.js';
 import { useSubmit } from '../lib/useSubmit.js';
+import { downloadReceiptPdf } from '../lib/receiptPdf.js';
 
 const MAX_REASON = 500;
 
 // Paymentsর একটা সারি। reverse হওয়া হলে কেটে দেখায় (মুছে নয়), নইলে "Reverse" বাটন।
 // প্রতি সারির নিজস্ব useSubmit, তাই একটা সারির double-click অন্যটাকে আটকায় না, আর নিজেরটা একবারের বেশি যায় না।
-export default function PaymentRow({ payment: p, onChanged }) {
+export default function PaymentRow({ payment: p, student, onChanged }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState(null);
 
   const reversed = Boolean(p.reversedAt);
+
+  function downloadReceipt() {
+    try {
+      downloadReceiptPdf({ payment: p, student });
+    } catch {
+      toast.error('Could not create the receipt PDF. Please try again.');
+    }
+  }
 
   const [confirm, submitting] = useSubmit(async (e) => {
     e?.preventDefault?.();
@@ -56,14 +66,26 @@ export default function PaymentRow({ payment: p, onChanged }) {
             </>
           ) : (
             <button type="button" className="secondary" disabled={open} onClick={() => setOpen(true)}>
+              <Icon name="undo" size={16} />
               Reverse
             </button>
           )}
         </td>
+        <td className="action-col">
+          <button
+            type="button"
+            className="icon-btn"
+            title="Download receipt (PDF)"
+            aria-label={`Download receipt ${p.receiptNo} as PDF`}
+            onClick={downloadReceipt}
+          >
+            <Icon name="download" size={18} />
+          </button>
+        </td>
       </tr>
       {open && !reversed && (
         <tr className="reverse-form-row">
-          <td colSpan={5}>
+          <td colSpan={6}>
             <form onSubmit={confirm} noValidate className="reverse-form">
               <p className="warn">
                 Reverse receipt <strong>{p.receiptNo}</strong> ({formatTaka(p.amount)})? This cannot be undone. The receipt number will not be reused, and this amount goes back into the student's due.
@@ -87,6 +109,7 @@ export default function PaymentRow({ payment: p, onChanged }) {
               )}
               <div className="form-actions">
                 <button type="submit" className="danger" disabled={submitting}>
+                  <Icon name="undo" size={16} />
                   {submitting ? 'Reversing…' : 'Yes, reverse'}
                 </button>
                 <button

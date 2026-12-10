@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
+import Icon from './Icon.jsx';
 import { useToast } from './Toast.jsx';
 import { formatTaka, parseWholeNumber } from '../lib/format.js';
 import { useSubmit } from '../lib/useSubmit.js';
@@ -48,9 +49,11 @@ function CourseRow({ course, onChanged }) {
               disabled={saving}
             />
             <button type="submit" disabled={saving}>
+              <Icon name="check" size={16} />
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button type="button" className="secondary" disabled={saving} onClick={() => setEditing(false)}>
+              <Icon name="x" size={16} />
               Cancel
             </button>
             {error && (
@@ -126,6 +129,7 @@ function NewProgramForm({ onCreated }) {
 
   return (
     <form onSubmit={submit} noValidate>
+      <div className="form-row inline-actions">
       <label className="field">
         Program name
         <input
@@ -136,6 +140,11 @@ function NewProgramForm({ onCreated }) {
           disabled={submitting}
         />
       </label>
+        <button type="submit" disabled={submitting}>
+          <Icon name="plus" size={16} />
+          {submitting ? 'Creating…' : 'Create program'}
+        </button>
+      </div>
 
       <h3>Courses and fees</h3>
       {courses.map((c, i) => (
@@ -168,17 +177,15 @@ function NewProgramForm({ onCreated }) {
           >
             Remove
           </button>
+          {i === courses.length - 1 && (
+            <button type="button" className="secondary" onClick={addCourse} disabled={submitting}>
+              <Icon name="plus" size={16} />
+              Add another course
+            </button>
+          )}
         </div>
       ))}
 
-      <div className="form-actions">
-        <button type="button" className="secondary" onClick={addCourse} disabled={submitting}>
-          + Add another course
-        </button>
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Creating…' : 'Create program'}
-        </button>
-      </div>
       {formError && (
         <p className="err" role="alert">
           {formError}

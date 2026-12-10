@@ -74,7 +74,7 @@ npm run dev
 
 ## Test চালানো
 
-### Backend integration test (৫৩টা)
+### Backend integration test (৫৬টা)
 
 Postgres চালু থাকতে হবে (`docker compose up -d`)। Test আলাদা `feeledger_test` database প্রতিবার নতুন করে বানায়, আপনার সাধারণ data ছোঁয় না। Test আসল Postgres-এ চলে (mock নয়), কারণ lock, trigger ও UNIQUE-ই এই app-এর আসল নিরাপত্তা।
 
@@ -182,6 +182,7 @@ Swagger: <http://localhost:8080/swagger>
 - **`POST /payments/{paymentId}/reversal`:** body `reason` (বাধ্যতামূলক); একবারই।
 - **`GET /branches/{branchId}/collections?date=YYYY-MM-DD`:** বাংলাদেশের দিনের payment ও reverse, নিট।
 - **`GET /branches/{branchId}/dues`:** (বোনাস) program অনুযায়ী due report।
+- **`GET /dashboard`:** (অতিরিক্ত) Home পাতার সারসংক্ষেপ: branch/program/course/student-এর সংখ্যা, মোট payable, জমা, due, আজকের collection ও branch অনুযায়ী ভাগ।
 - **`GET /health`:** server ও database-এর অবস্থা।
 
 ### Error-এর আকার

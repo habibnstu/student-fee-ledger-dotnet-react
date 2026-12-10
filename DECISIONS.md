@@ -157,6 +157,12 @@ Brief-এ শুধু মোট discount-এর নিয়ম আছে, ক�
 - **শুধু যাদের due > ০ তারা তালিকায়।** প্রতি program-এ সবচেয়ে বেশি due-র ২০০ জন দেখায়; সংখ্যা ও যোগফল সবসময় সবার (window function দিয়ে এক query-তে)।
 - **Due জমা নেই,** প্রতিবার `StudentSql.PaidAmount` দিয়ে বের হয়। তাই reverse করলে report-এ due ফিরে আসে। Test-এ details-এর due-র সাথে মিলিয়ে দেখা হয়েছে।
 
+### Dashboard (অতিরিক্ত)
+- **Brief-এর বাইরে একটা বাড়তি `GET /dashboard`।** Home পাতায় এক নজরে হিসাব দেখানোর জন্য। বাকি ১১টা API-র কোনো বদল নেই।
+- **কোনো সংখ্যা জমা রাখা হয় না।** due = totalPayable − (reverse না হওয়া payment), প্রতিবার database থেকে; তাই due report আর student details-এর সাথে সবসময় মেলে। সব সংখ্যা একই REPEATABLE READ snapshot-এ।
+- **"আজ" = বাংলাদেশের আজ** (UTC+6), collection report-এর একই নিয়ম: payment `ReceivedAt`-এর দিনে, reversal `ReversedAt`-এর দিনে।
+- **Branch-তালিকায় সবচেয়ে বেশি due-র ১০টা branch,** UI-তে। ওপরের যোগফল সবসময় সব branch-এর।
+
 ### Test ও load test
 - **Test সত্যিই বাগ ধরে কিনা যাচাই করেছি।** Payment-এর `FOR UPDATE` সরিয়ে দিলে ৩টা concurrency test ব্যর্থ হয় (due-র বেশি টাকা, একই key-তে একাধিক payment, মিশ্র দৌড়ের হিসাব)। Lock ফিরিয়ে আবার সবুজ।
 - **Test আলাদা `feeledger_test` database-এ,** প্রতি run-এ নতুন করে তৈরি। Redis বন্ধ থাকলেও test চলে।

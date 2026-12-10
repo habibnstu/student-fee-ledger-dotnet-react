@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import Icon, { PageTitle } from '../components/Icon.jsx';
 import { useBranch } from '../components/BranchContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { formatTaka, toAsciiDigits } from '../lib/format.js';
@@ -157,7 +158,7 @@ export default function Admission() {
 
   return (
     <section>
-      <h1>Admission</h1>
+      <PageTitle icon="userPlus">Admission</PageTitle>
 
       {!branch && (
         <div className="card">
@@ -272,6 +273,7 @@ export default function Admission() {
 
             <div className="form-actions">
               <button type="submit" disabled={submitting || !branch}>
+                <Icon name="userPlus" size={16} />
                 {submitting ? 'Admitting…' : 'Admit student'}
               </button>
             </div>
