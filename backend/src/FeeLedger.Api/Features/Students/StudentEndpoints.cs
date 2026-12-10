@@ -28,9 +28,36 @@ public class StudentDto
     public int TotalFee { get; set; }
     public int TotalDiscount { get; set; }
     public int TotalPayable { get; set; }
+    // reverse না হওয়া সব payment-এর যোগফল। F5-এর আগে কোনো payment নেই, তাই ০।
+    public int TotalPaid { get; set; }
+    // due কখনো column-এ জমা থাকে না; প্রতিবার totalPayable − totalPaid থেকে বের হয়।
+    public int Due => TotalPayable - TotalPaid;
     public DateTime CreatedAt { get; set; }
     public List<StudentCourseDto> Courses { get; set; } = new();
 }
+
+public class StudentDetailDto : StudentDto
+{
+    // payment ও reversal-এর তালিকা। F5-এ এর ধরন ঠিক হবে; এখন সবসময় খালি।
+    public List<object> Payments { get; set; } = new();
+}
+
+public class StudentListItemDto
+{
+    public Guid StudentId { get; set; }
+    public string Name { get; set; } = "";
+    public string Mobile { get; set; } = "";
+    public Guid BranchId { get; set; }
+    public string BranchName { get; set; } = "";
+    public Guid ProgramId { get; set; }
+    public string ProgramName { get; set; } = "";
+    public int TotalPayable { get; set; }
+    public int TotalPaid { get; set; }
+    public int Due => TotalPayable - TotalPaid;
+    public DateTime CreatedAt { get; set; }
+}
+
+public record StudentListResponse(List<StudentListItemDto> Items, int Total, int Limit, int Offset);
 
 public record CreateStudentRequest(
     string? Name,
@@ -49,6 +76,110 @@ public static class StudentEndpoints
     {
         var group = app.MapGroup("/students").WithTags("Students");
         group.MapPost("", Create);
+        group.MapGet("", List);
+        group.MapGet("/{studentId:guid}", GetById);
+    }
+
+    private const int DefaultPageSize = 20;
+    private const int MaxPageSize = 100;
+
+    /// <summary>
+    /// সব student, due সহ। q দিলে নাম (অংশ মিললেই) বা মোবাইল (অংশ মিললেই) দিয়ে খোঁজে।
+    /// পাতা ভাগ করা: ভর্তির মৌসুমে হাজার হাজার student একসাথে আনা হয় না।
+    /// </summary>
+    private static async Task<IResult> List(string? q, int? limit, int? offset, NpgsqlDataSource db)
+    {
+        var take = limit ?? DefaultPageSize;
+        var skip = offset ?? 0;
+        if (take < 1 || skip < 0)
+            throw AppException.BadRequest("PAGING_INVALID", "পাতার সংখ্যা ঠিক নয়।");
+        take = Math.Min(take, MaxPageSize);
+
+        var search = q?.Trim();
+        if (search is { Length: > 100 })
+            throw AppException.BadRequest("SEARCH_TOO_LONG", "খোঁজার লেখা ১০০ অক্ষরের বেশি হতে পারবে না।");
+
+        var parameters = new DynamicParameters();
+        var where = "";
+        if (!string.IsNullOrEmpty(search))
+        {
+            parameters.Add("namePattern", "%" + EscapeLike(search) + "%");
+            where = @"WHERE s.Name ILIKE @namePattern ESCAPE '\'";
+
+            // সংখ্যা (বাংলা অঙ্ক, +88, ফাঁকা, '-' সহ) হলে মোবাইলেও খুঁজি
+            var digits = MobileDigits(search);
+            if (digits is not null)
+            {
+                parameters.Add("mobilePattern", "%" + digits + "%");
+                where += " OR s.Mobile LIKE @mobilePattern";
+            }
+        }
+        parameters.Add("take", take);
+        parameters.Add("skip", skip);
+
+        await using var conn = await db.OpenConnectionAsync();
+        var total = await conn.ExecuteScalarAsync<int>($"SELECT count(*) FROM tblStudent s {where}", parameters);
+
+        // TotalPaid: F5-এ এখানে reverse না হওয়া payment-এর যোগফল বসবে
+        var items = (await conn.QueryAsync<StudentListItemDto>(
+            $@"SELECT s.StudentId, s.Name, s.Mobile, s.BranchId, b.Name AS BranchName,
+                      s.ProgramId, p.Name AS ProgramName, s.TotalPayable, 0 AS TotalPaid, s.CreatedAt
+               FROM tblStudent s
+               JOIN tblBranch b ON b.BranchId = s.BranchId
+               JOIN tblProgram p ON p.ProgramId = s.ProgramId
+               {where}
+               ORDER BY s.CreatedAt DESC, s.StudentId
+               LIMIT @take OFFSET @skip", parameters)).ToList();
+
+        return Results.Ok(new StudentListResponse(items, total, take, skip));
+    }
+
+    private static async Task<IResult> GetById(Guid studentId, NpgsqlDataSource db)
+    {
+        await using var conn = await db.OpenConnectionAsync();
+        var student = await conn.QuerySingleOrDefaultAsync<StudentDetailDto>(
+            @"SELECT s.StudentId, s.Name, s.Mobile, s.BranchId, b.Name AS BranchName,
+                     s.ProgramId, p.Name AS ProgramName, s.DiscountBp,
+                     s.TotalFee, s.TotalDiscount, s.TotalPayable, 0 AS TotalPaid, s.CreatedAt
+              FROM tblStudent s
+              JOIN tblBranch b ON b.BranchId = s.BranchId
+              JOIN tblProgram p ON p.ProgramId = s.ProgramId
+              WHERE s.StudentId = @studentId", new { studentId })
+            ?? throw AppException.NotFound("STUDENT_NOT_FOUND", "এই student পাওয়া যায়নি।");
+
+        student.DiscountPercent = student.DiscountBp / 100m;
+
+        // course-wise fee ও discount ভর্তির সময়ের সেভ করা মান; tblCourse.Fee এখানে পড়া হয় না
+        var courses = await conn.QueryAsync<StudentCourseDto>(
+            @"SELECT sc.CourseId, c.Name AS CourseName, sc.FeeAtAdmission AS Fee, sc.DiscountAmount AS Discount,
+                     sc.FeeAtAdmission - sc.DiscountAmount AS Payable
+              FROM tblStudentCourse sc
+              JOIN tblCourse c ON c.CourseId = sc.CourseId
+              WHERE sc.StudentId = @studentId
+              ORDER BY c.SortOrder", new { studentId });
+        student.Courses.AddRange(courses);
+
+        return Results.Ok(student);
+    }
+
+    // LIKE-এর বিশেষ চিহ্ন (% _ \) সাধারণ অক্ষর হিসেবে খুঁজি
+    private static string EscapeLike(string s) =>
+        s.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
+    /// <summary>শুধু অঙ্ক/ফাঁকা/'-'/'+' থাকলে ইংরেজি অঙ্কের স্ট্রিং, নইলে null। 8801… কে 01… করে।</summary>
+    private static string? MobileDigits(string s)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in s)
+        {
+            if (c is >= '0' and <= '9') sb.Append(c);
+            else if (c is >= '০' and <= '৯') sb.Append((char)('0' + (c - '০')));
+            else if (char.IsWhiteSpace(c) || c is '-' or '+') continue;
+            else return null;
+        }
+        var digits = sb.ToString();
+        if (digits.StartsWith("8801")) digits = digits[2..];
+        return digits.Length == 0 ? null : digits;
     }
 
     private static async Task<IResult> Create(CreateStudentRequest? req, NpgsqlDataSource db)
