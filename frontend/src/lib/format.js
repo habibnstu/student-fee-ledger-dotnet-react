@@ -31,7 +31,7 @@ export function formatDate(value) {
 }
 
 // বাংলা অঙ্ক (০–৯) লিখলেও যেন কাজ করে
-function toAsciiDigits(text) {
+export function toAsciiDigits(text) {
   return text.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 }
 

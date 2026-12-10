@@ -46,6 +46,11 @@ button.secondary { background: #e3e8ee; color: #1f2933; }
 .program { margin-top: 1rem; }
 .program h4 { margin: 0 0 .4rem; font-size: 1rem; }
 .card + .card { margin-top: 1rem; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.table tfoot th { background: #eef3f8; border-top: 2px solid #c9d4de; }
+.course-picks { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
+.pick { display: flex; align-items: center; gap: .5rem; }
+.success-card { border-left: 4px solid #1b7a3a; }
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
 
 .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
