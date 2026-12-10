@@ -76,7 +76,7 @@ const errorText = (page) => page.evaluate(() => [...document.querySelectorAll('.
 
 // ================= ১. server বন্ধ: প্রতিটা পাতায় বাংলা বার্তা =================
 console.log('\n== server বন্ধ ==');
-const routes = ['/', '/setup', '/admission', '/students', `/students/${student.studentId}`, '/report'];
+const routes = ['/', '/setup', '/admission', '/students', `/students/${student.studentId}`, '/report', '/dues'];
 for (const route of routes) {
   const page = await newPage((req) => req.abort('connectionrefused'));
   await page.goto(APP + route);
