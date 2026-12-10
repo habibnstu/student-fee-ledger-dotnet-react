@@ -1,4 +1,5 @@
 using Dapper;
+using FeeLedger.Api.BusinessLayer;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
 
@@ -23,6 +24,15 @@ if (!System.Text.RegularExpressions.Regex.IsMatch(pgConnectionString, @"(^|;)\s*
     dataSourceCs.Timeout = 30; // pool-এ জায়গার জন্য সর্বোচ্চ কত সেকেন্ড অপেক্ষা
 builder.Services.AddSingleton(new NpgsqlDataSourceBuilder(dataSourceCs.ConnectionString).Build());
 builder.Services.AddSingleton<ICacheService, RedisCacheService>();
+
+// Business layer: সব লজিক এখানে, Controller শুধু request নেয় ও উত্তর ফেরত দেয়
+builder.Services.AddScoped<BranchesService>();
+builder.Services.AddScoped<ProgramsService>();
+builder.Services.AddScoped<StudentsService>();
+builder.Services.AddScoped<PaymentsService>();
+builder.Services.AddScoped<ReversalsService>();
+builder.Services.AddScoped<CollectionsService>();
+builder.Services.AddScoped<DuesService>();
 
 // CORS: frontend যে origin থেকে চলে সেগুলো (কমা দিয়ে আলাদা), ডিফল্ট Vite dev server
 var corsOrigins = (builder.Configuration["Cors:Origins"] ?? "http://localhost:5173")

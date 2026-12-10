@@ -1,81 +1,17 @@
-using FeeLedger.Api.Features.Payments;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Students;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class StudentCourseDto
-{
-    public Guid CourseId { get; set; }
-    public string CourseName { get; set; } = "";
-    public int Fee { get; set; }
-    public int Discount { get; set; }
-    public int Payable { get; set; }
-}
-
-public class StudentDto
-{
-    public Guid StudentId { get; set; }
-    public string Name { get; set; } = "";
-    public string Mobile { get; set; } = "";
-    public Guid BranchId { get; set; }
-    public string BranchName { get; set; } = "";
-    public Guid ProgramId { get; set; }
-    public string ProgramName { get; set; } = "";
-    public decimal DiscountPercent { get; set; }
-    public int DiscountBp { get; set; }
-    public int TotalFee { get; set; }
-    public int TotalDiscount { get; set; }
-    public int TotalPayable { get; set; }
-    // reverse না হওয়া সব payment-এর যোগফল (StudentSql.PaidAmount)।
-    public int TotalPaid { get; set; }
-    // due কখনো column-এ জমা থাকে না; প্রতিবার totalPayable − totalPaid থেকে বের হয়।
-    public int Due => TotalPayable - TotalPaid;
-    public DateTime CreatedAt { get; set; }
-    public List<StudentCourseDto> Courses { get; set; } = new();
-}
-
-public class StudentDetailDto : StudentDto
-{
-    // এই student-এর payment, নতুন আগে। (reversal F6-এ যোগ হবে)
-    public List<PaymentDto> Payments { get; set; } = new();
-}
-
-public class StudentListItemDto
-{
-    public Guid StudentId { get; set; }
-    public string Name { get; set; } = "";
-    public string Mobile { get; set; } = "";
-    public Guid BranchId { get; set; }
-    public string BranchName { get; set; } = "";
-    public Guid ProgramId { get; set; }
-    public string ProgramName { get; set; } = "";
-    public int TotalPayable { get; set; }
-    public int TotalPaid { get; set; }
-    public int Due => TotalPayable - TotalPaid;
-    public DateTime CreatedAt { get; set; }
-}
-
-public record StudentListResponse(List<StudentListItemDto> Items, int Total, int Limit, int Offset);
-
-public record CreateStudentRequest(
-    string? Name,
-    string? Mobile,
-    Guid? BranchId,
-    Guid? ProgramId,
-    List<Guid>? CourseIds,
-    decimal? DiscountPercent);
-
-[Route("students")]
-public class StudentsController : ControllerBase
+public class StudentsService
 {
     private readonly NpgsqlDataSource db;
 
-    public StudentsController(NpgsqlDataSource db)
+    public StudentsService(NpgsqlDataSource db)
     {
         this.db = db;
     }
@@ -90,8 +26,7 @@ public class StudentsController : ControllerBase
     /// সব student, due সহ। q দিলে নাম (অংশ মিললেই) বা মোবাইল (অংশ মিললেই) দিয়ে খোঁজে।
     /// পাতা ভাগ করা: ভর্তির মৌসুমে হাজার হাজার student একসাথে আনা হয় না।
     /// </summary>
-    [HttpGet]
-    public async Task<IActionResult> List(string? q, int? limit, int? offset)
+    public async Task<StudentListResponse> List(string? q, int? limit, int? offset)
     {
         var take = limit ?? DefaultPageSize;
         var skip = offset ?? 0;
@@ -134,11 +69,10 @@ public class StudentsController : ControllerBase
                ORDER BY s.CreatedAt DESC, s.StudentId
                LIMIT @take OFFSET @skip", parameters)).ToList();
 
-        return Ok(new StudentListResponse(items, total, take, skip));
+        return new StudentListResponse(items, total, take, skip);
     }
 
-    [HttpGet("{studentId:guid}")]
-    public async Task<IActionResult> GetById(Guid studentId)
+    public async Task<StudentDetailDto> GetById(Guid studentId)
     {
         await using var conn = await db.OpenConnectionAsync();
         var student = await conn.QuerySingleOrDefaultAsync<StudentDetailDto>(
@@ -174,7 +108,7 @@ public class StudentsController : ControllerBase
               ORDER BY p.ReceivedAt DESC, p.ReceiptNo DESC", new { studentId });
         student.Payments.AddRange(payments);
 
-        return Ok(student);
+        return student;
     }
 
     // LIKE-এর বিশেষ চিহ্ন (% _ \) সাধারণ অক্ষর হিসেবে খুঁজি
@@ -197,8 +131,7 @@ public class StudentsController : ControllerBase
         return digits.Length == 0 ? null : digits;
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateStudentRequest? req)
+    public async Task<StudentDto> Create(CreateStudentRequest? req)
     {
         // ---- input যাচাই ----
         var name = req?.Name?.Trim();
@@ -285,7 +218,7 @@ public class StudentsController : ControllerBase
         student.BranchName = branchName;
         student.ProgramName = programName;
         student.DiscountPercent = student.DiscountBp / 100m;
-        return Created($"/students/{student.StudentId}", student);
+        return student;
     }
 
     /// <summary>বাংলা অঙ্ক, ফাঁকা, '-', +88/88 কোড সরিয়ে 01XXXXXXXXX রূপে আনে। ভুল হলে null।</summary>

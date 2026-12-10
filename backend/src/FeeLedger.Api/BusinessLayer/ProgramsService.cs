@@ -1,38 +1,18 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Programs;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class CourseDto
-{
-    public Guid CourseId { get; set; }
-    public Guid ProgramId { get; set; }
-    public string Name { get; set; } = "";
-    public int Fee { get; set; }
-}
-
-public class ProgramDto
-{
-    public Guid ProgramId { get; set; }
-    public string Name { get; set; } = "";
-    public DateTime CreatedAt { get; set; }
-    public List<CourseDto> Courses { get; set; } = new();
-}
-
-public record CreateCourseRequest(string? Name, int? Fee);
-public record CreateProgramRequest(string? Name, List<CreateCourseRequest>? Courses);
-public record UpdateCourseFeeRequest(int? Fee);
-
-[Route("")]
-public class ProgramsController : ControllerBase
+public class ProgramsService
 {
     private readonly NpgsqlDataSource db;
     private readonly ICacheService cache;
 
-    public ProgramsController(NpgsqlDataSource db, ICacheService cache)
+    public ProgramsService(NpgsqlDataSource db, ICacheService cache)
     {
         this.db = db;
         this.cache = cache;
@@ -61,15 +41,13 @@ public class ProgramsController : ControllerBase
         return programs;
     }
 
-    [HttpGet("programs")]
-    public async Task<IActionResult> GetAll()
+    public async Task<List<ProgramDto>> GetAll()
     {
         var list = await cache.GetOrCreateAsync(CacheKeys.Programs, CacheTtl, () => LoadAllFromDb(db));
-        return Ok(list);
+        return list;
     }
 
-    [HttpPost("programs")]
-    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateProgramRequest? req)
+    public async Task<ProgramDto> Create(CreateProgramRequest? req)
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -126,11 +104,10 @@ public class ProgramsController : ControllerBase
         }
 
         await cache.RemoveAsync(CacheKeys.Programs);
-        return Created($"/programs/{program.ProgramId}", program);
+        return program;
     }
 
-    [HttpPatch("courses/{courseId:guid}")]
-    public async Task<IActionResult> UpdateFee(Guid courseId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UpdateCourseFeeRequest? req)
+    public async Task<CourseDto> UpdateFee(Guid courseId, UpdateCourseFeeRequest? req)
     {
         var fee = ValidateFee(req?.Fee, "");
 
@@ -142,7 +119,7 @@ public class ProgramsController : ControllerBase
             throw AppException.NotFound("COURSE_NOT_FOUND", "এই course পাওয়া যায়নি।");
 
         await cache.RemoveAsync(CacheKeys.Programs);
-        return Ok(course);
+        return course;
     }
 
     private static int ValidateFee(int? fee, string who)

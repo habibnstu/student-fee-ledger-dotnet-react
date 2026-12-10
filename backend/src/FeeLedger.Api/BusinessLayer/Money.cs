@@ -1,4 +1,4 @@
-namespace FeeLedger.Api.Features.Students;
+namespace FeeLedger.Api.BusinessLayer;
 
 /// <summary>
 /// টাকার হিসাব। সব পূর্ণ সংখ্যা, floating point নয়, তাই ৮৭.৫ → ৮৮ ঠিকমতো হয়।

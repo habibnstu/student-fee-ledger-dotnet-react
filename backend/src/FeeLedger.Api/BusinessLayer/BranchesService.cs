@@ -1,28 +1,18 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Branches;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class BranchDto
-{
-    public Guid BranchId { get; set; }
-    public int BranchNo { get; set; }
-    public string Name { get; set; } = "";
-    public DateTime CreatedAt { get; set; }
-}
-
-public record CreateBranchRequest(string? Name, int? BranchNo);
-
-[Route("branches")]
-public class BranchesController : ControllerBase
+public class BranchesService
 {
     private readonly NpgsqlDataSource db;
     private readonly ICacheService cache;
 
-    public BranchesController(NpgsqlDataSource db, ICacheService cache)
+    public BranchesService(NpgsqlDataSource db, ICacheService cache)
     {
         this.db = db;
         this.cache = cache;
@@ -34,8 +24,7 @@ public class BranchesController : ControllerBase
     // মুছে ফেলার সাথে পড়ার দৌড় হলে ভুল cache কতক্ষণ থাকবে তার সীমা
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<List<BranchDto>> GetAll()
     {
         var rows = await cache.GetOrCreateAsync(CacheKeys.Branches, CacheTtl, async () =>
         {
@@ -44,11 +33,10 @@ public class BranchesController : ControllerBase
                 "SELECT BranchId, BranchNo, Name, CreatedAt FROM tblBranch ORDER BY BranchNo");
             return list.ToList();
         });
-        return Ok(rows);
+        return rows;
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreateBranchRequest? req)
+    public async Task<BranchDto> Create(CreateBranchRequest? req)
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -87,7 +75,7 @@ public class BranchesController : ControllerBase
 
             await tx.CommitAsync();
             await cache.RemoveAsync(CacheKeys.Branches);
-            return Created($"/branches/{branch.BranchId}", branch);
+            return branch;
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {

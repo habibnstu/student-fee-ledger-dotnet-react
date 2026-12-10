@@ -225,7 +225,12 @@ curl -X POST http://localhost:8080/students/<studentId>/payments \
 ## Folder কাঠামো
 
 ```
-backend/src/FeeLedger.Api/       API (Features/…, Infrastructure/…, db/ migration .sql ফাইল dll-এ embed)
+backend/src/FeeLedger.Api/       API
+  Controllers/                   শুধু request নেয় ও উত্তর ফেরত দেয়
+  BusinessLayer/                 সব লজিক (SQL, lock, transaction, হিসাব)
+  Models/                        request ও response-এর class
+  Infrastructure/                error middleware, Redis cache, migration চালানো
+  db/                            migration .sql ফাইল (dll-এ embed)
 backend/tests/FeeLedger.Tests/   integration test
 frontend/                        React app (src/…), e2e/ UI test
 loadtest/                        k6 script ও verify.sql

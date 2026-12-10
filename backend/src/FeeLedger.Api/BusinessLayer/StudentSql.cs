@@ -1,4 +1,4 @@
-namespace FeeLedger.Api.Features.Students;
+namespace FeeLedger.Api.BusinessLayer;
 
 /// <summary>
 /// "মোট জমা"-র হিসাব একটাই জায়গায়, যাতে তালিকা, details আর payment-এর due একই নিয়মে চলে।

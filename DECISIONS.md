@@ -167,4 +167,5 @@ Brief-এ শুধু মোট discount-এর নিয়ম আছে, ক�
 
 ### Controller-ভিত্তিক Web API
 - **API Controller দিয়ে লেখা** (`Features/*/…Controller.cs`), প্রতিটা বিষয়ের একটা করে (Branches, Programs, Students, Payments, Reversals, Collections, Dues)। প্রথমে Minimal API ছিল; পরে Controller-এ বদলানো হয়েছে। SQL, lock, transaction, Idempotency, receipt-এর লজিক হুবহু আগের মতো, শুধু route ও return ধরন বদলেছে।
+- **তিন স্তর: `Controllers` → `BusinessLayer` → `Models`।** Controller শুধু request নেয় ও `Ok`/`Created` ফেরত দেয়। সব লজিক `BusinessLayer/*Service.cs`-এ। request ও response-এর class `Models/`-এ। Controller-এর দরকারি তথ্য (যেমন `Idempotency-Key` header) Service-কে সরাসরি দেওয়া হয়।
 - **`[ApiController]` ব্যবহার করিনি।** ওটা ভুল input-এ নিজের ইংরেজি ProblemDetails 400 দেয়, যা "সব error বাংলা `{code, message}`" নিয়ম ভাঙে। তাই একটা global `ModelStateFilter` ভাঙা JSON, ভুল ধরনের মান ও ভুল query-তে আগের মতোই বাংলা `INVALID_REQUEST` (400) দেয়।

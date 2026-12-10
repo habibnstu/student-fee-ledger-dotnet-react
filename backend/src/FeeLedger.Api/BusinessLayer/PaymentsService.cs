@@ -1,44 +1,17 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Dapper;
-using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Payments;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class PaymentDto
-{
-    public Guid PaymentId { get; set; }
-    public Guid StudentId { get; set; }
-    public Guid BranchId { get; set; }
-    public string BranchName { get; set; } = "";
-    public string ReceiptNo { get; set; } = "";
-    public int Amount { get; set; }
-    public DateTime ReceivedAt { get; set; }
-    // reverse হয়ে থাকলে কবে ও কেন; নইলে null। reverse হওয়া payment জমার হিসাবে গোনা হয় না।
-    public DateTime? ReversedAt { get; set; }
-    public string? ReversalReason { get; set; }
-}
-
-/// <summary>payment তৈরির উত্তর: payment-এর তথ্য + student-এর নতুন মোট জমা ও due।</summary>
-public class PaymentResultDto : PaymentDto
-{
-    public int TotalPaid { get; set; }
-    public int Due { get; set; }
-}
-
-// receivedAt একটা লেখা (ISO-8601), কারণ timezone ছাড়া এলে সেটা বাংলাদেশ সময় ধরতে হবে — server-এর timezone নয়
-public record CreatePaymentRequest(int? Amount, string? ReceivedAt, Guid? BranchId);
-
-[Route("students/{studentId:guid}/payments")]
-public class PaymentsController : ControllerBase
+public class PaymentsService
 {
     private readonly NpgsqlDataSource db;
 
-    public PaymentsController(NpgsqlDataSource db)
+    public PaymentsService(NpgsqlDataSource db)
     {
         this.db = db;
     }
@@ -53,12 +26,10 @@ public class PaymentsController : ControllerBase
           JOIN tblBranch b ON b.BranchId = p.BranchId
           LEFT JOIN tblPaymentReversal r ON r.PaymentId = p.PaymentId";
 
-    [HttpPost]
-    public async Task<IActionResult> Create(
-        Guid studentId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreatePaymentRequest? req)
+    public async Task<PaymentOutcome> Create(Guid studentId, CreatePaymentRequest? req, string? idempotencyKey)
     {
         // ---- input যাচাই (DB ছোঁয়ার আগে) ----
-        var key = Request.Headers["Idempotency-Key"].ToString().Trim();
+        var key = (idempotencyKey ?? "").Trim();
         if (key.Length == 0)
             throw AppException.BadRequest("IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header দেওয়া হয়নি।");
         if (key.Length > 100)
@@ -96,8 +67,7 @@ public class PaymentsController : ControllerBase
             // একই অনুরোধ আবার এসেছে (double-click বা retry): আগের payment-ই ফেরত, নতুন কিছু তৈরি হয় না
             var paidNow = await conn.ExecuteScalarAsync<int>(
                 $"SELECT {StudentSql.PaidAmount("@studentId")}", new { studentId }, tx);
-            Response.Headers["Idempotent-Replayed"] = "true";
-            return Ok(ToResult(existing, paidNow, student.TotalPayable));
+            return new PaymentOutcome(ToResult(existing, paidNow, student.TotalPayable), Replayed: true);
         }
 
         // ---- ৩. due হিসাব। বেশি হলে 422, এখনো counter ছোঁয়া হয়নি তাই কোনো receipt নম্বর খরচ হয়নি ----
@@ -148,7 +118,7 @@ public class PaymentsController : ControllerBase
             PaymentSelect + " WHERE p.IdempotencyKey = @key", new { key }, tx);
         await tx.CommitAsync();
 
-        return Created($"/students/{studentId}", ToResult(created, paid + amount, student.TotalPayable));
+        return new PaymentOutcome(ToResult(created, paid + amount, student.TotalPayable), Replayed: false);
     }
 
     private static PaymentResultDto ToResult(PaymentDto p, int totalPaid, int totalPayable) => new()
@@ -204,15 +174,3 @@ public class PaymentsController : ControllerBase
     }
 }
 
-internal class StudentLockRow
-{
-    public Guid StudentId { get; set; }
-    public Guid BranchId { get; set; }
-    public int TotalPayable { get; set; }
-}
-
-internal class BranchRow
-{
-    public int BranchNo { get; set; }
-    public string Name { get; set; } = "";
-}

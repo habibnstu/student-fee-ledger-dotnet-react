@@ -1,57 +1,17 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Dapper;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Reports;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class CollectionPaymentRow
-{
-    public Guid PaymentId { get; set; }
-    public Guid StudentId { get; set; }
-    public string StudentName { get; set; } = "";
-    public string ReceiptNo { get; set; } = "";
-    public int Amount { get; set; }
-    public DateTime ReceivedAt { get; set; }
-}
-
-public class CollectionReversalRow
-{
-    public Guid PaymentId { get; set; }
-    public Guid StudentId { get; set; }
-    public string StudentName { get; set; } = "";
-    public string ReceiptNo { get; set; } = "";
-    public int Amount { get; set; }
-    public string Reason { get; set; } = "";
-    public DateTime ReversedAt { get; set; }
-}
-
-public class CollectionReportDto
-{
-    public string Date { get; set; } = "";
-    public Guid BranchId { get; set; }
-    public int BranchNo { get; set; }
-    public string BranchName { get; set; } = "";
-    public DateTime PeriodStart { get; set; }
-    public DateTime PeriodEnd { get; set; }
-    public int PaymentCount { get; set; }
-    public long PaymentTotal { get; set; }
-    public int ReversalCount { get; set; }
-    public long ReversalTotal { get; set; }
-    public long NetTotal { get; set; }
-    public bool ListsTruncated { get; set; }
-    public List<CollectionPaymentRow> Payments { get; set; } = new();
-    public List<CollectionReversalRow> Reversals { get; set; } = new();
-}
-
-[Route("branches/{branchId:guid}/collections")]
-public class CollectionsController : ControllerBase
+public class CollectionsService
 {
     private readonly NpgsqlDataSource db;
 
-    public CollectionsController(NpgsqlDataSource db)
+    public CollectionsService(NpgsqlDataSource db)
     {
         this.db = db;
     }
@@ -60,8 +20,7 @@ public class CollectionsController : ControllerBase
     private static readonly TimeSpan Dhaka = TimeSpan.FromHours(6);
     private const int ListLimit = 1000;
 
-    [HttpGet]
-    public async Task<IActionResult> Get(Guid branchId, string? date)
+    public async Task<CollectionReportDto> Get(Guid branchId, string? date)
     {
         if (string.IsNullOrWhiteSpace(date)
             || !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
@@ -109,7 +68,7 @@ public class CollectionsController : ControllerBase
 
         await tx.CommitAsync();
 
-        return Ok(new CollectionReportDto
+        return new CollectionReportDto
         {
             Date = date,
             BranchId = branch.BranchId,
@@ -125,7 +84,7 @@ public class CollectionsController : ControllerBase
             ListsTruncated = pay.Cnt > ListLimit || rev.Cnt > ListLimit,
             Payments = payments,
             Reversals = reversals,
-        });
+        };
     }
 
     private class Totals

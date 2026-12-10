@@ -1,40 +1,24 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Dapper;
-using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Payments;
+namespace FeeLedger.Api.BusinessLayer;
 
-public record ReversePaymentRequest(string? Reason);
-
-public class ReversalResultDto
-{
-    public Guid PaymentId { get; set; }
-    public Guid StudentId { get; set; }
-    public string ReceiptNo { get; set; } = "";
-    public int Amount { get; set; }
-    public string Reason { get; set; } = "";
-    public DateTime ReversedAt { get; set; }
-    public int TotalPaid { get; set; }
-    public int Due { get; set; }
-}
-
-[Route("payments/{paymentId:guid}/reversal")]
-public class ReversalsController : ControllerBase
+public class ReversalsService
 {
     private readonly NpgsqlDataSource db;
 
-    public ReversalsController(NpgsqlDataSource db)
+    public ReversalsService(NpgsqlDataSource db)
     {
         this.db = db;
     }
 
     private const int MaxReasonLength = 500;
 
-    [HttpPost]
-    public async Task<IActionResult> Reverse(Guid paymentId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ReversePaymentRequest? req)
+    public async Task<ReversalResultDto> Reverse(Guid paymentId, ReversePaymentRequest? req)
     {
         var reason = req?.Reason?.Trim();
         if (string.IsNullOrEmpty(reason))
@@ -82,7 +66,7 @@ public class ReversalsController : ControllerBase
             $"SELECT {StudentSql.PaidAmount("@studentId")}", new { studentId }, tx);
         await tx.CommitAsync();
 
-        return Created($"/students/{studentId}", new ReversalResultDto
+        return new ReversalResultDto
         {
             PaymentId = paymentId,
             StudentId = studentId,
@@ -92,7 +76,7 @@ public class ReversalsController : ControllerBase
             ReversedAt = reversedAt,
             TotalPaid = paid,
             Due = student.TotalPayable - paid,
-        });
+        };
     }
 
     private static AppException AlreadyReversed() =>

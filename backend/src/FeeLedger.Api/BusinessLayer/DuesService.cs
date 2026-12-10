@@ -1,53 +1,17 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Dapper;
-using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
+using FeeLedger.Api.Models;
 using Npgsql;
 
-namespace FeeLedger.Api.Features.Reports;
+namespace FeeLedger.Api.BusinessLayer;
 
-public class DueStudentRow
-{
-    public Guid StudentId { get; set; }
-    public string Name { get; set; } = "";
-    public string Mobile { get; set; } = "";
-    public int TotalPayable { get; set; }
-    public int TotalPaid { get; set; }
-    public int Due { get; set; }
-}
-
-public class DueProgramGroup
-{
-    public Guid ProgramId { get; set; }
-    public string ProgramName { get; set; } = "";
-    /// <summary>এই program-এ কতজনের due আছে (তালিকা ছোট করা হলেও এই সংখ্যা সবার)।</summary>
-    public int StudentCount { get; set; }
-    public long TotalPayable { get; set; }
-    public long TotalPaid { get; set; }
-    public long TotalDue { get; set; }
-    public bool Truncated { get; set; }
-    public List<DueStudentRow> Students { get; set; } = new();
-}
-
-public class DueReportDto
-{
-    public Guid BranchId { get; set; }
-    public int BranchNo { get; set; }
-    public string BranchName { get; set; } = "";
-    public int StudentCount { get; set; }
-    public long TotalPayable { get; set; }
-    public long TotalPaid { get; set; }
-    public long TotalDue { get; set; }
-    public List<DueProgramGroup> Programs { get; set; } = new();
-}
-
-[Route("branches/{branchId:guid}/dues")]
-public class DuesController : ControllerBase
+public class DuesService
 {
     private readonly NpgsqlDataSource db;
 
-    public DuesController(NpgsqlDataSource db)
+    public DuesService(NpgsqlDataSource db)
     {
         this.db = db;
     }
@@ -75,8 +39,7 @@ public class DuesController : ControllerBase
     /// Branch-এর due report, program অনুযায়ী ভাগ করে। "Branch-এর student" = যে branch-এ ভর্তি হয়েছে।
     /// শুধু যাদের due &gt; 0। due কোথাও জমা থাকে না: প্রতিবার totalPayable − (reverse না হওয়া payment) থেকে বের হয়।
     /// </summary>
-    [HttpGet]
-    public async Task<IActionResult> Get(Guid branchId)
+    public async Task<DueReportDto> Get(Guid branchId)
     {
         await using var conn = await db.OpenConnectionAsync();
         await using var tx = await conn.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead);
@@ -134,6 +97,6 @@ public class DuesController : ControllerBase
         report.TotalPayable = report.Programs.Sum(p => p.TotalPayable);
         report.TotalPaid = report.Programs.Sum(p => p.TotalPaid);
         report.TotalDue = report.Programs.Sum(p => p.TotalDue);
-        return Ok(report);
+        return report;
     }
 }
