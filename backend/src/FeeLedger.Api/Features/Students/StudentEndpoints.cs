@@ -1,0 +1,156 @@
+using System.Text.RegularExpressions;
+using Dapper;
+using FeeLedger.Api.Infrastructure;
+using Npgsql;
+
+namespace FeeLedger.Api.Features.Students;
+
+public class StudentCourseDto
+{
+    public Guid CourseId { get; set; }
+    public string CourseName { get; set; } = "";
+    public int Fee { get; set; }
+    public int Discount { get; set; }
+    public int Payable { get; set; }
+}
+
+public class StudentDto
+{
+    public Guid StudentId { get; set; }
+    public string Name { get; set; } = "";
+    public string Mobile { get; set; } = "";
+    public Guid BranchId { get; set; }
+    public string BranchName { get; set; } = "";
+    public Guid ProgramId { get; set; }
+    public string ProgramName { get; set; } = "";
+    public decimal DiscountPercent { get; set; }
+    public int DiscountBp { get; set; }
+    public int TotalFee { get; set; }
+    public int TotalDiscount { get; set; }
+    public int TotalPayable { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public List<StudentCourseDto> Courses { get; set; } = new();
+}
+
+public record CreateStudentRequest(
+    string? Name,
+    string? Mobile,
+    Guid? BranchId,
+    Guid? ProgramId,
+    List<Guid>? CourseIds,
+    decimal? DiscountPercent);
+
+public static class StudentEndpoints
+{
+    private const int MaxCourses = 50;
+    private static readonly Regex MobilePattern = new(@"^01[3-9]\d{8}$", RegexOptions.Compiled);
+
+    public static void MapStudentEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/students").WithTags("Students");
+        group.MapPost("", Create);
+    }
+
+    private static async Task<IResult> Create(CreateStudentRequest? req, NpgsqlDataSource db)
+    {
+        // ---- input যাচাই ----
+        var name = req?.Name?.Trim();
+        if (string.IsNullOrEmpty(name))
+            throw AppException.BadRequest("STUDENT_NAME_REQUIRED", "Student-এর নাম লিখুন।");
+        if (name.Length > 150)
+            throw AppException.BadRequest("STUDENT_NAME_TOO_LONG", "Student-এর নাম ১৫০ অক্ষরের বেশি হতে পারবে না।");
+
+        var mobile = NormalizeMobile(req!.Mobile);
+        if (mobile is null)
+            throw AppException.BadRequest("MOBILE_INVALID", "মোবাইল নম্বর ঠিক নয়। ১১ digit-এর নম্বর লিখুন, যেমন 01712345678।");
+
+        if (req.BranchId is null)
+            throw AppException.BadRequest("BRANCH_REQUIRED", "কোন branch-এ ভর্তি হচ্ছে সেটা বাছুন।");
+        if (req.ProgramId is null)
+            throw AppException.BadRequest("PROGRAM_REQUIRED", "Program বাছুন।");
+
+        var courseIds = req.CourseIds ?? new();
+        if (courseIds.Count == 0)
+            throw AppException.BadRequest("COURSES_REQUIRED", "কমপক্ষে একটা course বাছুন।");
+        if (courseIds.Count > MaxCourses || courseIds.Distinct().Count() != courseIds.Count)
+            throw AppException.BadRequest("COURSES_INVALID", "Course-এর তালিকা ঠিক নয়। একই course দুইবার দেওয়া যায় না।");
+
+        var percent = req.DiscountPercent ?? 0m;
+        if (percent < 0 || percent > 100)
+            throw AppException.BadRequest("DISCOUNT_RANGE", "Discount ০ থেকে ১০০ শতাংশের মধ্যে হতে হবে।");
+        var bpExact = percent * 100m;
+        if (bpExact != decimal.Truncate(bpExact))
+            throw AppException.BadRequest("DISCOUNT_DECIMALS", "Discount-এ দশমিকের পর সর্বোচ্চ ২ ঘর দেওয়া যায়।");
+        var bp = (int)bpExact;
+
+        await using var conn = await db.OpenConnectionAsync();
+        await using var tx = await conn.BeginTransactionAsync();
+
+        var branchName = await conn.QuerySingleOrDefaultAsync<string>(
+            "SELECT Name FROM tblBranch WHERE BranchId = @id", new { id = req.BranchId }, tx)
+            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "এই branch পাওয়া যায়নি।");
+        var programName = await conn.QuerySingleOrDefaultAsync<string>(
+            "SELECT Name FROM tblProgram WHERE ProgramId = @id", new { id = req.ProgramId }, tx)
+            ?? throw AppException.NotFound("PROGRAM_NOT_FOUND", "এই program পাওয়া যায়নি।");
+
+        // fee সবসময় DB থেকে, এই transaction-এ। cache থেকে কখনো নয়।
+        var found = (await conn.QueryAsync<(Guid CourseId, string Name, int Fee)>(
+            "SELECT CourseId, Name, Fee FROM tblCourse WHERE ProgramId = @programId AND CourseId = ANY(@ids)",
+            new { programId = req.ProgramId, ids = courseIds.ToArray() }, tx)).ToDictionary(c => c.CourseId);
+        if (found.Count != courseIds.Count)
+            throw AppException.BadRequest("COURSE_NOT_IN_PROGRAM", "বাছা course-গুলোর কোনোটা এই program-এর নয় বা পাওয়া যায়নি। পাতাটি reload করে আবার বাছুন।");
+
+        // ব্যবহারকারীর বাছার ক্রমেই রাখি
+        var chosen = courseIds.Select(id => found[id]).ToList();
+        var fees = chosen.Select(c => c.Fee).ToList();
+        var shares = Money.AllocateDiscount(fees, bp);
+        var totalFee = fees.Sum();
+        var totalDiscount = Money.DiscountOf(totalFee, bp);
+
+        var student = await conn.QuerySingleAsync<StudentDto>(
+            @"INSERT INTO tblStudent (Name, Mobile, BranchId, ProgramId, DiscountBp, TotalFee, TotalDiscount, TotalPayable)
+              VALUES (@name, @mobile, @branchId, @programId, @bp, @totalFee, @totalDiscount, @totalPayable)
+              RETURNING StudentId, Name, Mobile, BranchId, ProgramId, DiscountBp, TotalFee, TotalDiscount, TotalPayable, CreatedAt",
+            new
+            {
+                name, mobile, branchId = req.BranchId, programId = req.ProgramId, bp,
+                totalFee, totalDiscount, totalPayable = totalFee - totalDiscount,
+            }, tx);
+
+        for (var i = 0; i < chosen.Count; i++)
+        {
+            await conn.ExecuteAsync(
+                @"INSERT INTO tblStudentCourse (StudentId, CourseId, FeeAtAdmission, DiscountAmount)
+                  VALUES (@studentId, @courseId, @fee, @discount)",
+                new { studentId = student.StudentId, courseId = chosen[i].CourseId, fee = chosen[i].Fee, discount = shares[i] }, tx);
+            student.Courses.Add(new StudentCourseDto
+            {
+                CourseId = chosen[i].CourseId,
+                CourseName = chosen[i].Name,
+                Fee = chosen[i].Fee,
+                Discount = shares[i],
+                Payable = chosen[i].Fee - shares[i],
+            });
+        }
+
+        await tx.CommitAsync();
+
+        student.BranchName = branchName;
+        student.ProgramName = programName;
+        student.DiscountPercent = student.DiscountBp / 100m;
+        return Results.Created($"/students/{student.StudentId}", student);
+    }
+
+    /// <summary>বাংলা অঙ্ক, ফাঁকা, '-', +88/88 কোড সরিয়ে 01XXXXXXXXX রূপে আনে। ভুল হলে null।</summary>
+    public static string? NormalizeMobile(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var chars = raw.Where(c => !char.IsWhiteSpace(c) && c != '-')
+            .Select(c => c is >= '০' and <= '৯' ? (char)('0' + (c - '০')) : c)
+            .ToArray();
+        var s = new string(chars);
+        if (s.StartsWith("+88")) s = s[3..];
+        else if (s.StartsWith("88") && s.Length == 13) s = s[2..];
+        return MobilePattern.IsMatch(s) ? s : null;
+    }
+}

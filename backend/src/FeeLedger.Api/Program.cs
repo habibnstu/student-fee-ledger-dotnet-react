@@ -1,6 +1,7 @@
 using Dapper;
 using FeeLedger.Api.Features.Branches;
 using FeeLedger.Api.Features.Programs;
+using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
 
@@ -56,6 +57,7 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
 
 app.MapBranchEndpoints();
 app.MapProgramEndpoints();
+app.MapStudentEndpoints();
 
 app.Run();
 
