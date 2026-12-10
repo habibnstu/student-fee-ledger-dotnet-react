@@ -43,6 +43,12 @@ export function parseWholeNumber(text) {
   return Number.isSafeInteger(n) ? n : null;
 }
 
+const numberFmt = new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 });
+
+export function formatNumber(n) {
+  return n === null || n === undefined ? '—' : numberFmt.format(n);
+}
+
 // টাকা সব পূর্ণ সংখ্যা
 export function formatTaka(amount) {
   if (amount === null || amount === undefined) return '—';

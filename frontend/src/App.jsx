@@ -4,6 +4,8 @@ import Home from './pages/Home.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Setup from './pages/Setup.jsx';
 import Admission from './pages/Admission.jsx';
+import StudentList from './pages/StudentList.jsx';
+import StudentDetails from './pages/StudentDetails.jsx';
 
 export default function App() {
   return (
@@ -12,6 +14,8 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="setup" element={<Setup />} />
         <Route path="admission" element={<Admission />} />
+        <Route path="students" element={<StudentList />} />
+        <Route path="students/:studentId" element={<StudentDetails />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

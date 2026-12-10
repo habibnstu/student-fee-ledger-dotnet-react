@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { body, headers } = {}) {
+async function request(method, path, { body, headers, signal } = {}) {
   let res;
   try {
     res = await fetch(BASE_URL + path, {
@@ -20,8 +20,11 @@ async function request(method, path, { body, headers } = {}) {
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
-  } catch {
+  } catch (e) {
+    // ইচ্ছা করে বাতিল করা request (যেমন নতুন search শুরু হওয়ায়) সার্ভার-সমস্যা নয়; ডাকা জায়গা নিজে চিনে নেয়
+    if (e?.name === 'AbortError') throw e;
     throw new ApiError('সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না। ইন্টারনেট বা সার্ভার চালু আছে কিনা দেখে আবার চেষ্টা করুন।', {
       code: 'NETWORK',
     });
@@ -48,7 +51,7 @@ async function request(method, path, { body, headers } = {}) {
 }
 
 export const api = {
-  get: (path) => request('GET', path),
+  get: (path, { signal } = {}) => request('GET', path, { signal }),
   post: (path, body, headers) => request('POST', path, { body: body ?? {}, headers }),
   patch: (path, body) => request('PATCH', path, { body: body ?? {} }),
 };

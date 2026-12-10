@@ -51,6 +51,17 @@ button.secondary { background: #e3e8ee; color: #1f2933; }
 .course-picks { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
 .pick { display: flex; align-items: center; gap: .5rem; }
 .success-card { border-left: 4px solid #1b7a3a; }
+.table-wrap { overflow-x: auto; }
+.table-wrap.loading { opacity: .55; }
+.due { color: #b3261e; font-weight: 600; text-align: right; }
+.paid { color: #1b7a3a; text-align: right; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+.summary { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; }
+.stat { background: #fff; border-radius: 8px; padding: .75rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; flex-direction: column; min-width: 170px; }
+.stat span { font-size: .85rem; color: #6b7785; }
+.stat strong { font-size: 1.4rem; }
+.stat-due strong { color: #b3261e; }
+.stat-paid strong { color: #1b7a3a; }
 .content { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
 
 .card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }

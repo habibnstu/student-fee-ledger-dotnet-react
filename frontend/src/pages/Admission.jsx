@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useBranch } from '../components/BranchContext.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -179,9 +180,12 @@ export default function Admission() {
           <p>
             <strong>মোট payable: {formatTaka(result.totalPayable)}</strong> — এখনো কোনো টাকা জমা হয়নি।
           </p>
-          <button type="button" className="secondary" onClick={() => setResult(null)}>
-            ঠিক আছে
-          </button>
+          <div className="form-actions">
+            <Link to={`/students/${result.studentId}`}>Student details দেখুন</Link>
+            <button type="button" className="secondary" onClick={() => setResult(null)}>
+              ঠিক আছে
+            </button>
+          </div>
         </div>
       )}
 
