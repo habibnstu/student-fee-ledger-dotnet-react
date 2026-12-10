@@ -29,7 +29,7 @@
 - **Reverse:** কারণ বাধ্যতামূলক, একটা payment একবারই। Payment কখনো মোছা বা বদলানো যায় না (DB trigger পর্যন্ত)।
 - **দৈনিক collection report:** বাংলাদেশের দিন (UTC+6) অনুযায়ী; পরে reverse হলেও আগের দিনের report বদলায় না।
 - **Due report (বোনাস):** branch-এর বাকি টাকা, program অনুযায়ী ভাগ করে।
-- **UI:** সব বার্তা ও error বাংলায়, সব সময় `Asia/Dhaka` সময়ে; server বন্ধ থাকলেও blank page নয়।
+- **UI:** সব বার্তা ও error ইংরেজিতে, সব তারিখ-সময় `Asia/Dhaka` সময়ে; server বন্ধ থাকলেও blank page নয়।
 
 
 ### যা দরকার
@@ -105,7 +105,7 @@ npm install
 npm run e2e
 ```
 
-server বন্ধ, ভুল input, due-এর বেশি, অচেনা পাতা, ভাঙা server-উত্তর: সব ক্ষেত্রে স্ক্রিনে বাংলা বার্তা আছে কিনা (blank page নয়) দেখে। Chrome অন্য জায়গায় থাকলে `CHROME_PATH` দিন। এটা চালু database-এ `E2E-` নামে নিজের data বানায়।
+server বন্ধ, ভুল input, due-এর বেশি, অচেনা পাতা, ভাঙা server-উত্তর: সব ক্ষেত্রে স্ক্রিনে বোঝার মতো ইংরেজি বার্তা আছে কিনা (blank page নয়) দেখে। Chrome অন্য জায়গায় থাকলে `CHROME_PATH` দিন। এটা চালু database-এ `E2E-` নামে নিজের data বানায়।
 
 ### Redis ডাউন হাতে দেখা
 
@@ -186,10 +186,10 @@ Swagger: <http://localhost:8080/swagger>
 
 ### Error-এর আকার
 
-সব error এই আকারে, বার্তা বাংলায়:
+সব error এই আকারে, বার্তা ইংরেজিতে:
 
 ```json
-{ "code": "ALREADY_REVERSED", "message": "বাংলায় বোঝার মতো বার্তা" }
+{ "code": "ALREADY_REVERSED", "message": "This payment has already been reversed. A payment can be reversed only once." }
 ```
 
 - **`400`:** ভুল input (খালি নাম, ভুল তারিখ, ভবিষ্যতের `receivedAt`, `Idempotency-Key` নেই)।

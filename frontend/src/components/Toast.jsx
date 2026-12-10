@@ -4,7 +4,7 @@ const ToastContext = createContext(null);
 
 export function useToast() {
   const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast ToastProvider-এর ভেতরে ব্যবহার করতে হবে');
+  if (!ctx) throw new Error('useToast must be used inside ToastProvider');
   return ctx;
 }
 
@@ -37,11 +37,11 @@ export function ToastProvider({ children }) {
   useEffect(() => {
     const onRejection = (e) => {
       console.error(e.reason);
-      show(e.reason?.message || 'অপ্রত্যাশিত সমস্যা হয়েছে। আবার চেষ্টা করুন।', 'error');
+      show(e.reason?.message || 'An unexpected problem occurred. Please try again.', 'error');
     };
     const onError = (e) => {
       console.error(e.error || e.message);
-      show('অপ্রত্যাশিত সমস্যা হয়েছে। পাতাটি আবার খুলে চেষ্টা করুন।', 'error');
+      show('An unexpected problem occurred. Please reopen the page and try again.', 'error');
     };
     window.addEventListener('unhandledrejection', onRejection);
     window.addEventListener('error', onError);
@@ -58,7 +58,7 @@ export function ToastProvider({ children }) {
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.type}`}>
             <span>{t.message}</span>
-            <button type="button" className="toast-close" aria-label="বন্ধ করুন" onClick={() => remove(t.id)}>
+            <button type="button" className="toast-close" aria-label="Close" onClick={() => remove(t.id)}>
               ×
             </button>
           </div>

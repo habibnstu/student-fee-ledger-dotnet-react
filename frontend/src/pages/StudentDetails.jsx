@@ -35,14 +35,14 @@ export default function StudentDetails() {
   // payment-এর পর পুনরায় আনা: ঘুরন্ত ছাড়াই, আর ব্যর্থ হলে পুরনো অঙ্কের উপর লাল বার্তা
   const refresh = () => setReloadKey((k) => k + 1);
 
-  if (loading && !student) return <p>আনা হচ্ছে…</p>;
+  if (loading && !student) return <p>Loading…</p>;
 
   if (notFound) {
     return (
       <section>
-        <h1>Student পাওয়া যায়নি</h1>
-        <p>এই ঠিকানার student নেই বা মুছে গেছে।</p>
-        <Link to="/students">Student তালিকায় ফিরুন</Link>
+        <h1>Student not found</h1>
+        <p>There is no student at this address.</p>
+        <Link to="/students">Back to students</Link>
       </section>
     );
   }
@@ -54,9 +54,9 @@ export default function StudentDetails() {
           {error}
         </p>
         <button type="button" onClick={() => setReloadKey((k) => k + 1)}>
-          আবার চেষ্টা করুন
+          Try again
         </button>{' '}
-        <Link to="/students">Student তালিকায় ফিরুন</Link>
+        <Link to="/students">Back to students</Link>
       </section>
     );
   }
@@ -65,28 +65,28 @@ export default function StudentDetails() {
   return (
     <section>
       <p>
-        <Link to="/students">← Student তালিকা</Link>
+        <Link to="/students">← Students</Link>
       </p>
       {error && (
         <p className="err" role="alert">
-          সর্বশেষ অবস্থা আনা যায়নি: {error} নিচের অঙ্ক পুরনো হতে পারে।{' '}
+          Could not load the latest state: {error} The figures below may be out of date.{' '}
           <button type="button" className="link-btn" onClick={refresh}>
-            আবার চেষ্টা করুন
+            Try again
           </button>
         </p>
       )}
       <h1>{s.name}</h1>
       <p className="muted">
-        মোবাইল {s.mobile} · {s.programName} · {s.branchName} branch-এ ভর্তি · ভর্তির সময় {formatDateTime(s.createdAt)}
+        Mobile {s.mobile} · {s.programName} · admitted at {s.branchName} branch on {formatDateTime(s.createdAt)}
       </p>
 
       <div className="summary">
         <div className="stat">
-          <span>মোট payable</span>
+          <span>Total payable</span>
           <strong>{formatTaka(s.totalPayable)}</strong>
         </div>
         <div className="stat">
-          <span>মোট জমা</span>
+          <span>Total paid</span>
           <strong>{formatTaka(s.totalPaid)}</strong>
         </div>
         <div className={s.due > 0 ? 'stat stat-due' : 'stat stat-paid'}>
@@ -96,8 +96,8 @@ export default function StudentDetails() {
       </div>
 
       <div className="card">
-        <h2>Course-wise হিসাব</h2>
-        <p className="muted">ভর্তির সময়ের fee ও discount, পরে course-এর fee বদলালেও এটা বদলায় না। Discount {formatNumber(s.discountPercent)}%।</p>
+        <h2>Course-wise breakdown</h2>
+        <p className="muted">Fee and discount at the time of admission; they do not change if the course fee changes later. Discount {formatNumber(s.discountPercent)}%.</p>
         <table className="table">
           <thead>
             <tr>
@@ -119,7 +119,7 @@ export default function StudentDetails() {
           </tbody>
           <tfoot>
             <tr>
-              <th>মোট</th>
+              <th>Total</th>
               <th className="num">{formatTaka(s.totalFee)}</th>
               <th className="num">{formatTaka(s.totalDiscount)}</th>
               <th className="num">{formatTaka(s.totalPayable)}</th>

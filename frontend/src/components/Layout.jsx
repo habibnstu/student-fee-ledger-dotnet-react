@@ -4,14 +4,14 @@ import { useBranch } from './BranchContext.jsx';
 function BranchPicker() {
   const { branches, loading, error, reload, selectedId, select } = useBranch();
 
-  if (loading && branches.length === 0) return <span className="topbar-note">Branch আনা হচ্ছে…</span>;
+  if (loading && branches.length === 0) return <span className="topbar-note">Loading branches…</span>;
 
   if (error) {
     return (
       <span className="topbar-note topbar-error">
-        Branch তালিকা আনা যায়নি
+        Could not load branches
         <button type="button" className="link-btn" onClick={reload}>
-          আবার চেষ্টা করুন
+          Try again
         </button>
       </span>
     );
@@ -20,9 +20,9 @@ function BranchPicker() {
   if (branches.length === 0) {
     return (
       <span className="topbar-note">
-        কোনো branch নেই —{' '}
+        No branch yet —{' '}
         <NavLink to="/setup" className="topbar-link">
-          Setup-এ গিয়ে তৈরি করুন
+          create one in Setup
         </NavLink>
       </span>
     );
@@ -30,7 +30,7 @@ function BranchPicker() {
 
   return (
     <label className="branch-picker">
-      আপনার branch:
+      Your branch:
       <select value={selectedId} onChange={(e) => select(e.target.value)}>
         {branches.map((b) => (
           <option key={b.branchId} value={b.branchId}>
@@ -46,14 +46,14 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-title">Student Fee ও Due Ledger</div>
+        <div className="topbar-title">Student Fee and Due Ledger</div>
         <nav className="nav">
           <NavLink to="/" end>
-            হোম
+            Home
           </NavLink>
           <NavLink to="/setup">Setup</NavLink>
-          <NavLink to="/admission">ভর্তি</NavLink>
-          <NavLink to="/students">Student তালিকা</NavLink>
+          <NavLink to="/admission">Admission</NavLink>
+          <NavLink to="/students">Students</NavLink>
           <NavLink to="/report">Collection</NavLink>
           <NavLink to="/dues">Due report</NavLink>
         </nav>

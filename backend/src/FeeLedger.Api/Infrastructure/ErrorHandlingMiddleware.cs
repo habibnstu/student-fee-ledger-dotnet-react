@@ -35,13 +35,13 @@ public class ErrorHandlingMiddleware
             {
                 var status = context.Response.StatusCode;
                 if (status == 400)
-                    await Write(context, 400, new ErrorBody("INVALID_REQUEST", "পাঠানো তথ্য ঠিক নয়। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"));
+                    await Write(context, 400, new ErrorBody("INVALID_REQUEST", "The submitted data is not valid. Check the fields and try again."));
                 else if (status == 404)
-                    await Write(context, 404, new ErrorBody("NOT_FOUND", "এই ঠিকানা পাওয়া যায়নি।"));
+                    await Write(context, 404, new ErrorBody("NOT_FOUND", "This address was not found."));
                 else if (status == 405)
-                    await Write(context, 405, new ErrorBody("METHOD_NOT_ALLOWED", "এই ঠিকানায় এই ধরনের অনুরোধ চলে না।"));
+                    await Write(context, 405, new ErrorBody("METHOD_NOT_ALLOWED", "This type of request is not allowed at this address."));
                 else if (status == 415)
-                    await Write(context, 415, new ErrorBody("UNSUPPORTED_MEDIA_TYPE", "পাঠানো তথ্যের ধরন ঠিক নয়।"));
+                    await Write(context, 415, new ErrorBody("UNSUPPORTED_MEDIA_TYPE", "The format of the submitted data is not supported."));
             }
         }
         catch (AppException ex)
@@ -51,24 +51,24 @@ public class ErrorHandlingMiddleware
         catch (BadHttpRequestException ex)
         {
             _logger.LogWarning(ex, "ভুল request");
-            await Write(context, 400, new ErrorBody("INVALID_REQUEST", "পাঠানো তথ্য ঠিক নয়। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"));
+            await Write(context, 400, new ErrorBody("INVALID_REQUEST", "The submitted data is not valid. Check the fields and try again."));
         }
         catch (PostgresException ex) when (BusySqlStates.Contains(ex.SqlState))
         {
             // too many clients, lock অপেক্ষার সময় শেষ, deadlock/serialization — কাজ হয়নি, আবার চেষ্টা করলে হবে
             _logger.LogWarning("Database ব্যস্ত ({SqlState}): {Message}", ex.SqlState, ex.Message);
-            await Write(context, 503, new ErrorBody("SERVER_BUSY", "সার্ভার এখন ব্যস্ত। আপনার কাজটি হয়নি, একটু পরে আবার চেষ্টা করুন।"));
+            await Write(context, 503, new ErrorBody("SERVER_BUSY", "The server is busy right now. Your action was not completed; please try again shortly."));
         }
         catch (NpgsqlException ex) when (ex is not PostgresException)
         {
             // connection pool ভরা, বা database-এ পৌঁছানো যাচ্ছে না
             _logger.LogError(ex, "Database-এ যুক্ত হওয়া যায়নি");
-            await Write(context, 503, new ErrorBody("DB_UNAVAILABLE", "সার্ভার এখন ব্যস্ত বা database-এর সাথে যোগাযোগ করা যাচ্ছে না। আপনার কাজটি হয়নি, একটু পরে আবার চেষ্টা করুন।"));
+            await Write(context, 503, new ErrorBody("DB_UNAVAILABLE", "The server is busy or cannot reach the database. Your action was not completed; please try again shortly."));
         }
         catch (JsonException ex)
         {
             _logger.LogWarning(ex, "ভুল JSON");
-            await Write(context, 400, new ErrorBody("INVALID_JSON", "পাঠানো তথ্য পড়া যায়নি। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"));
+            await Write(context, 400, new ErrorBody("INVALID_JSON", "The submitted data could not be read. Check the fields and try again."));
         }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
@@ -77,7 +77,7 @@ public class ErrorHandlingMiddleware
         catch (Exception ex)
         {
             _logger.LogError(ex, "অপ্রত্যাশিত error");
-            await Write(context, 500, new ErrorBody("SERVER_ERROR", "সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।"));
+            await Write(context, 500, new ErrorBody("SERVER_ERROR", "A server problem occurred. Please try again shortly."));
         }
     }
 

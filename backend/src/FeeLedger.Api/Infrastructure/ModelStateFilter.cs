@@ -12,7 +12,7 @@ public class ModelStateFilter : IActionFilter
     {
         if (!context.ModelState.IsValid)
             throw AppException.BadRequest("INVALID_REQUEST",
-                "পাঠানো তথ্য ঠিক নয়। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।");
+                "The submitted data is not valid. Check the fields and try again.");
     }
 
     public void OnActionExecuted(ActionExecutedContext context) { }

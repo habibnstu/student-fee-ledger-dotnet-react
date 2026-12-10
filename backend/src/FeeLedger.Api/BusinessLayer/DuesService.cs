@@ -46,7 +46,7 @@ public class DuesService
 
         var branch = await conn.QuerySingleOrDefaultAsync<(Guid BranchId, int BranchNo, string Name)?>(
             "SELECT BranchId, BranchNo, Name FROM tblBranch WHERE BranchId = @branchId", new { branchId }, tx)
-            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "এই branch পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "Branch not found.");
 
         // window function: প্রতি row-এ তার program-এর যোগফল ও ক্রম; তাই সংখ্যা সবার, কিন্তু তালিকা ছোট
         var rows = (await conn.QueryAsync<Row>($@"

@@ -90,7 +90,7 @@ Brief-এ শুধু মোট discount-এর নিয়ম আছে, ক�
 - **Postgres-এর host port 5433।** `docker-compose.yml`-এ `5433:5432`, কারণ অনেকের মেশিনে আগে থেকেই Postgres 5432-এ চলে। Container-এর ভেতরে 5432-ই। `ConnectionStrings__Postgres` দিয়ে যেকোনো port দেওয়া যায়।
 - **DbUp 5.0.8।** নতুন `dbup-postgresql` 7.x Npgsql 10 চায়, যা .NET 8-এর সাথে মেলে না। তাই Npgsql 8.0.5-এর সাথে চলা 5.0.8 নিয়েছি।
 - **Migration-এ advisory lock।** একাধিক instance একসাথে উঠলে একটাই migrate করে, বাকিরা অপেক্ষা করে। Database তখনো না উঠলে startup-এ ৩০ বার (২ সেকেন্ড অন্তর) চেষ্টা করে।
-- **সব error `{code, message}` আকারে, বাংলায়।** অচেনা path (404), ভুল method (405), ভুল JSON (400) ও অপ্রত্যাশিত error (500)-ও। যাতে UI-তে কখনো খালি বা ইংরেজি error না আসে।
+- **সব error `{code, message}` আকারে, ইংরেজিতে।** UI-র সব লেখাও ইংরেজিতে। Brief শুধু "ব্যবহারকারীর বোঝার মতো ভাষা" চায়, নির্দিষ্ট ভাষা নয়। অচেনা path (404), ভুল method (405), ভুল JSON (400) ও অপ্রত্যাশিত error (500)-ও। যাতে UI-তে কখনো খালি বা ইংরেজি error না আসে।
 - **Frontend-এ না-ধরা error-ও toast-এ আসে।** Error boundary render-এর error ধরে; `unhandledrejection` ও `error` event toast দেখায়। শুধু console-এ error থাকে না।
 - **Busy অবস্থায় 500 নয়, 503 `SERVER_BUSY`।** কারণগুলো: `too many clients`, lock ১০ সেকেন্ডে না পাওয়া (`lock_timeout`), deadlock বা serialization, pool ভরা। কোনো আটকে থাকা transaction যেন সবাইকে চিরকাল আটকে না রাখে।
 
@@ -168,4 +168,4 @@ Brief-এ শুধু মোট discount-এর নিয়ম আছে, ক�
 ### Controller-ভিত্তিক Web API
 - **API Controller দিয়ে লেখা** (`Controllers/*Controller.cs`), প্রতিটা বিষয়ের একটা করে (Branches, Programs, Students, Payments, Reversals, Collections, Dues)।
 - **তিন স্তর: `Controllers` → `BusinessLayer` → `Models`।** Controller শুধু request নেয় ও `Ok`/`Created` ফেরত দেয়। সব লজিক `BusinessLayer/*Service.cs`-এ। request ও response-এর class `Models/`-এ। Controller-এর দরকারি তথ্য (যেমন `Idempotency-Key` header) Service-কে সরাসরি দেওয়া হয়।
-- **`[ApiController]` ব্যবহার করিনি।** ওটা ভুল input-এ নিজের ইংরেজি ProblemDetails 400 দেয়, যা "সব error বাংলা `{code, message}`" নিয়ম ভাঙে। তাই একটা global `ModelStateFilter` ভাঙা JSON, ভুল ধরনের মান ও ভুল query-তে বাংলা `INVALID_REQUEST` (400) দেয়।
+- **`[ApiController]` ব্যবহার করিনি।** ওটা ভুল input-এ নিজের ইংরেজি ProblemDetails 400 দেয়, যা "সব error `{code, message}` আকারে ও বোঝার মতো ভাষায়" নিয়ম ভাঙে। তাই একটা global `ModelStateFilter` ভাঙা JSON, ভুল ধরনের মান ও ভুল query-তে ইংরেজি `INVALID_REQUEST` (400) দেয়।

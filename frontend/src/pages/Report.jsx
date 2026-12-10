@@ -22,7 +22,7 @@ export default function Report() {
     if (!branch) return undefined;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       setReport(null);
-      setError('তারিখ বেছে নিন।');
+      setError('Select a date.');
       return undefined;
     }
     const ctrl = new AbortController();
@@ -45,26 +45,26 @@ export default function Report() {
 
   return (
     <div>
-      <h1>দৈনিক collection</h1>
+      <h1>Daily collection</h1>
       <p className="muted">
-        দিন মানে বাংলাদেশের দিন (রাত ১২টা থেকে পরের রাত ১২টা)। Payment গোনা হয় টাকা নেওয়ার দিনে, reverse গোনা হয় reverse করার দিনে। পরে reverse হলেও আগের দিনের হিসাব বদলায় না।
+        A day means a Bangladesh day (12:00 AM to the next 12:00 AM). A payment is counted on the day it was received and a reversal on the day it was made. Reversing a payment later does not change earlier figures.
       </p>
 
       <div className="card">
         <div className="form-row">
           <label>
-            তারিখ
+            Date
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <button type="button" className="secondary" onClick={() => setDate(dhakaToday())}>
-            আজ
+            Today
           </button>
           <button type="button" className="secondary" onClick={retry} disabled={loading || !branch}>
-            আবার আনুন
+            Reload
           </button>
         </div>
         <p className="muted">
-          {branch ? `${String(branch.branchNo).padStart(3, '0')} — ${branch.name} branch-এর হিসাব` : 'উপরের dropdown থেকে branch বাছুন।'}
+          {branch ? `${String(branch.branchNo).padStart(3, '0')} — ${branch.name} branch report` : 'Select a branch from the dropdown at the top.'}
         </p>
       </div>
 
@@ -72,7 +72,7 @@ export default function Report() {
         <div className="card" role="alert">
           <p className="err">{error}</p>
           <button type="button" onClick={retry}>
-            আবার চেষ্টা করুন
+            Try again
           </button>
         </div>
       )}
@@ -82,7 +82,7 @@ export default function Report() {
         <div className="card" role="alert">
           <p className="err">{branchError}</p>
           <button type="button" onClick={reloadBranches}>
-            আবার চেষ্টা করুন
+            Try again
           </button>
         </div>
       )}
@@ -90,7 +90,7 @@ export default function Report() {
       {!branch && !branchError && !branchLoading && !error && (
         <div className="card">
           <p>
-            কোনো branch বাছা হয়নি। <Link to="/setup">Setup</Link>-এ branch তৈরি করে উপরের dropdown থেকে বাছুন।
+            No branch is selected. Create a branch in <Link to="/setup">Setup</Link> and select it from the dropdown at the top.
           </p>
         </div>
       )}
@@ -99,36 +99,36 @@ export default function Report() {
         <div className={loading ? 'table-wrap loading' : undefined}>
           <div className="summary">
             <div className="stat stat-paid">
-              <span>Payment ({formatNumber(report.paymentCount)}টি)</span>
+              <span>Payments ({formatNumber(report.paymentCount)})</span>
               <strong>{formatTaka(report.paymentTotal)}</strong>
             </div>
             <div className="stat stat-due">
-              <span>Reverse ({formatNumber(report.reversalCount)}টি)</span>
+              <span>Reversals ({formatNumber(report.reversalCount)})</span>
               <strong>{formatTaka(report.reversalTotal)}</strong>
             </div>
             <div className="stat">
-              <span>নিট collection</span>
+              <span>Net collection</span>
               <strong>{formatTaka(report.netTotal)}</strong>
             </div>
           </div>
 
           {report.listsTruncated && (
-            <p className="warn">এই দিনে অনেক লেনদেন, তালিকায় প্রথম ১০০০টি দেখানো হচ্ছে। উপরের যোগফল সবগুলোর।</p>
+            <p className="warn">Many transactions on this day; the list shows the first 1000. The totals above include all of them.</p>
           )}
 
           <div className="card">
-            <h2>{formatDate(report.periodStart)}-এর Payment</h2>
+            <h2>Payments on {formatDate(report.periodStart)}</h2>
             {report.payments.length === 0 ? (
-              <p className="muted">এই দিনে কোনো payment নেই।</p>
+              <p className="muted">No payments on this day.</p>
             ) : (
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>রসিদ নম্বর</th>
+                      <th>Receipt no.</th>
                       <th>Student</th>
-                      <th className="num">টাকা</th>
-                      <th>সময়</th>
+                      <th className="num">Amount</th>
+                      <th>Time</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -149,19 +149,19 @@ export default function Report() {
           </div>
 
           <div className="card">
-            <h2>এই দিনে করা Reverse</h2>
+            <h2>Reversals made on this day</h2>
             {report.reversals.length === 0 ? (
-              <p className="muted">এই দিনে কোনো reverse হয়নি।</p>
+              <p className="muted">No reversals on this day.</p>
             ) : (
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>রসিদ নম্বর</th>
+                      <th>Receipt no.</th>
                       <th>Student</th>
-                      <th className="num">টাকা</th>
-                      <th>Reverse-এর সময়</th>
-                      <th>কারণ</th>
+                      <th className="num">Amount</th>
+                      <th>Reversed at</th>
+                      <th>Reason</th>
                     </tr>
                   </thead>
                   <tbody>

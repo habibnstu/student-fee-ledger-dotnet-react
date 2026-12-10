@@ -18,21 +18,21 @@ function BranchSection() {
     setFormError(null);
 
     const trimmed = name.trim();
-    if (!trimmed) return setFormError('Branch-এর নাম লিখুন।');
-    if (trimmed.length > 100) return setFormError('Branch-এর নাম ১০০ অক্ষরের বেশি হতে পারবে না।');
+    if (!trimmed) return setFormError('Enter the branch name.');
+    if (trimmed.length > 100) return setFormError('The branch name cannot be longer than 100 characters.');
 
     const body = { name: trimmed };
     if (branchNo.trim() !== '') {
       const no = Number(branchNo);
       if (!Number.isInteger(no) || no < 1 || no > 999) {
-        return setFormError('Branch নম্বর ১ থেকে ৯৯৯-এর মধ্যে একটা পূর্ণ সংখ্যা হতে হবে। অটো নম্বর চাইলে ঘরটা খালি রাখুন।');
+        return setFormError('The branch number must be a whole number between 1 and 999. Leave it empty for an automatic number.');
       }
       body.branchNo = no;
     }
 
     try {
       const created = await api.post('/branches', body);
-      toast.success(`"${created.name}" branch তৈরি হয়েছে।`);
+      toast.success(`Branch "${created.name}" was created.`);
       setName('');
       setBranchNo('');
       await reload();
@@ -47,27 +47,27 @@ function BranchSection() {
 
       <form onSubmit={submit} className="form-row" noValidate>
         <label>
-          নাম
+          Name
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
-            placeholder="যেমন: ঢাকা - মিরপুর"
+            placeholder="e.g. Dhaka - Mirpur"
             disabled={submitting}
           />
         </label>
         <label>
-          Branch নম্বর (ঐচ্ছিক)
+          Branch number (optional)
           <input
             value={branchNo}
             onChange={(e) => setBranchNo(e.target.value)}
             inputMode="numeric"
-            placeholder="অটো"
+            placeholder="Auto"
             disabled={submitting}
           />
         </label>
         <button type="submit" disabled={submitting}>
-          {submitting ? 'তৈরি হচ্ছে…' : 'Branch তৈরি করুন'}
+          {submitting ? 'Creating…' : 'Create branch'}
         </button>
       </form>
       {formError && (
@@ -75,26 +75,26 @@ function BranchSection() {
           {formError}
         </p>
       )}
-      <p className="muted">Branch নম্বর receipt নম্বরের প্রথম ৩ digit হবে (যেমন ০০১ → ০০১০০০০০০১)।</p>
+      <p className="muted">The branch number becomes the first 3 digits of the receipt number (e.g. 001 → 0010000001).</p>
 
-      <h3>সব branch</h3>
-      {loading && branches.length === 0 && <p>আনা হচ্ছে…</p>}
+      <h3>All branches</h3>
+      {loading && branches.length === 0 && <p>Loading…</p>}
       {error && (
         <p className="err">
           {error}{' '}
           <button type="button" className="link-btn" onClick={reload}>
-            আবার চেষ্টা করুন
+            Try again
           </button>
         </p>
       )}
-      {!loading && !error && branches.length === 0 && <p className="muted">এখনো কোনো branch নেই। উপরের form থেকে তৈরি করুন।</p>}
+      {!loading && !error && branches.length === 0 && <p className="muted">No branches yet. Create one using the form above.</p>}
       {branches.length > 0 && (
         <table className="table">
           <thead>
             <tr>
-              <th>নম্বর</th>
-              <th>নাম</th>
-              <th>তৈরি হয়েছে</th>
+              <th>No.</th>
+              <th>Name</th>
+              <th>Created</th>
             </tr>
           </thead>
           <tbody>

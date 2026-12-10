@@ -53,21 +53,21 @@ export default function PaymentSection({ student, onChanged }) {
     e.preventDefault();
     setError(null);
 
-    if (!branch) return setError('উপরের dropdown থেকে আগে নিজের branch বাছুন।');
+    if (!branch) return setError('Select your branch from the dropdown at the top first.');
     const amount = parseWholeNumber(amountText);
-    if (amount === null || amount <= 0) return setError('টাকার অঙ্ক ০-র বেশি একটা পূর্ণ সংখ্যা হতে হবে (যেমন 5000)।');
-    if (amount > due) return setError(`due-এর বেশি টাকা নেওয়া যাবে না। এখন due আছে ${formatTaka(due)}।`);
+    if (amount === null || amount <= 0) return setError('The amount must be a whole number greater than 0 (e.g. 5000).');
+    if (amount > due) return setError(`You cannot take more than the due. The current due is ${formatTaka(due)}.`);
 
     const body = { amount, branchId: branch.branchId };
     if (receivedAt) {
       const iso = toDhakaIso(receivedAt);
-      if (Date.parse(iso) > Date.now()) return setError('টাকা নেওয়ার সময় ভবিষ্যতের হতে পারবে না।');
+      if (Date.parse(iso) > Date.now()) return setError('The payment time cannot be in the future.');
       body.receivedAt = iso;
     }
 
     try {
       const result = await api.post(`/students/${student.studentId}/payments`, body, { 'Idempotency-Key': keyRef.current });
-      toast.success(`${formatTaka(result.amount)} নেওয়া হয়েছে। রসিদ নম্বর ${result.receiptNo}।`);
+      toast.success(`${formatTaka(result.amount)} received. Receipt number ${result.receiptNo}.`);
       setAmountText('');
       setReceivedAt('');
       keyRef.current = newIdempotencyKey();
@@ -84,25 +84,25 @@ export default function PaymentSection({ student, onChanged }) {
 
   return (
     <div className="card">
-      <h2>টাকা নাও</h2>
+      <h2>Take payment</h2>
 
       {due <= 0 ? (
-        <p className="ok">সব টাকা জমা হয়ে গেছে, আর নেওয়ার কিছু নেই।</p>
+        <p className="ok">The full amount has been paid; there is nothing more to collect.</p>
       ) : (
         <form onSubmit={submit} noValidate>
           <div className="form-row">
             <label>
-              টাকার অঙ্ক (সর্বোচ্চ {formatTaka(due)})
+              Amount (maximum {formatTaka(due)})
               <input
                 value={amountText}
                 onChange={(e) => changeAmount(e.target.value)}
                 inputMode="numeric"
-                placeholder="যেমন: 5000"
+                placeholder="e.g. 5000"
                 disabled={submitting}
               />
             </label>
             <label>
-              টাকা নেওয়ার সময় (ঐচ্ছিক, বাংলাদেশ সময়)
+              Payment time (optional, Bangladesh time)
               <input
                 type="datetime-local"
                 value={receivedAt}
@@ -112,14 +112,14 @@ export default function PaymentSection({ student, onChanged }) {
               />
             </label>
             <button type="button" className="secondary" disabled={submitting} onClick={() => changeAmount(String(due))}>
-              পুরো due ({formatTaka(due)})
+              Full due ({formatTaka(due)})
             </button>
             <button type="submit" disabled={submitting || !branch}>
-              {submitting ? 'নেওয়া হচ্ছে…' : 'টাকা নাও'}
+              {submitting ? 'Processing…' : 'Take payment'}
             </button>
           </div>
           <p className="muted">
-            {branch ? `Payment ${String(branch.branchNo).padStart(3, '0')} — ${branch.name} branch-এর নামে হবে।` : 'উপরের dropdown থেকে branch বাছুন।'} সময় ফাঁকা রাখলে এখনকার সময় ধরা হবে।
+            {branch ? `The payment will be recorded under branch ${String(branch.branchNo).padStart(3, '0')} — ${branch.name}.` : 'Select a branch from the dropdown at the top.'} If you leave the time blank, the current time is used.
           </p>
         </form>
       )}
@@ -131,19 +131,19 @@ export default function PaymentSection({ student, onChanged }) {
         </p>
       )}
 
-      <h2 className="section-gap">Payment তালিকা</h2>
+      <h2 className="section-gap">Payments</h2>
       {student.payments.length === 0 ? (
-        <p className="muted">এখনো কোনো payment নেই।</p>
+        <p className="muted">No payments yet.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>রসিদ নম্বর</th>
-                <th className="num">টাকা</th>
-                <th>টাকা নেওয়ার সময়</th>
+                <th>Receipt no.</th>
+                <th className="num">Amount</th>
+                <th>Received at</th>
                 <th>Branch</th>
-                <th>অবস্থা / কাজ</th>
+                <th>Status / action</th>
               </tr>
             </thead>
             <tbody>

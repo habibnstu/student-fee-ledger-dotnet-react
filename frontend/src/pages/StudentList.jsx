@@ -51,16 +51,16 @@ export default function StudentList() {
 
   return (
     <section>
-      <h1>Student তালিকা</h1>
+      <h1>Students</h1>
 
       <div className="card">
         <label className="field">
-          নাম বা মোবাইল দিয়ে খুঁজুন
+          Search by name or mobile
           <input
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="যেমন: রহিম বা 01712"
+            placeholder="e.g. Rahim or 01712"
             maxLength={100}
           />
         </label>
@@ -69,29 +69,29 @@ export default function StudentList() {
           <p className="err" role="alert">
             {error}{' '}
             <button type="button" className="link-btn" onClick={() => setReloadKey((k) => k + 1)}>
-              আবার চেষ্টা করুন
+              Try again
             </button>
           </p>
         )}
 
-        {loading && !data && !error && <p>আনা হচ্ছে…</p>}
+        {loading && !data && !error && <p>Loading…</p>}
 
         {/* error-এর সময় পুরনো খোঁজার তালিকা দেখালে মনে হবে ওটাই নতুন খোঁজার ফল, তাই লুকাই */}
         {data && !error && (
           <>
             {data.items.length === 0 ? (
-              <p className="muted">{query ? `"${query}" নামে বা মোবাইলে কোনো student পাওয়া যায়নি।` : 'এখনো কোনো student ভর্তি হয়নি।'}</p>
+              <p className="muted">{query ? `No student found with a name or mobile matching "${query}".` : 'No students have been admitted yet.'}</p>
             ) : (
               <div className={loading ? 'table-wrap loading' : 'table-wrap'}>
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>নাম</th>
-                      <th>মোবাইল</th>
+                      <th>Name</th>
+                      <th>Mobile</th>
                       <th>Program</th>
                       <th>Branch</th>
-                      <th className="num">মোট payable</th>
-                      <th className="num">মোট জমা</th>
+                      <th className="num">Total payable</th>
+                      <th className="num">Total paid</th>
                       <th className="num">Due</th>
                     </tr>
                   </thead>
@@ -117,13 +117,13 @@ export default function StudentList() {
             {total > 0 && (
               <div className="pager">
                 <button type="button" className="secondary" disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)}>
-                  ← আগের
+                  ← Previous
                 </button>
                 <span>
-                  {formatNumber(from)}–{formatNumber(to)} / মোট {formatNumber(total)} জন
+                  {formatNumber(from)}–{formatNumber(to)} of {formatNumber(total)}
                 </span>
                 <button type="button" className="secondary" disabled={page >= lastPage || loading} onClick={() => setPage((p) => p + 1)}>
-                  পরের →
+                  Next →
                 </button>
               </div>
             )}

@@ -19,10 +19,10 @@ export default class ErrorBoundary extends Component {
     if (!this.state.hasError) return this.props.children;
     return (
       <div className="boundary">
-        <h1>কিছু একটা সমস্যা হয়েছে</h1>
-        <p>পাতাটি দেখাতে গিয়ে অপ্রত্যাশিত সমস্যা হয়েছে। আপনার দেওয়া তথ্য সার্ভারে হারায়নি।</p>
+        <h1>Something went wrong</h1>
+        <p>An unexpected problem occurred while showing this page. The information you entered has not been lost on the server.</p>
         <button type="button" onClick={() => window.location.reload()}>
-          পাতাটি আবার লোড করুন
+          Reload page
         </button>
       </div>
     );

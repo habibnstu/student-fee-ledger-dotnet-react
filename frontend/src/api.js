@@ -23,9 +23,9 @@ async function request(method, path, { body, headers, signal } = {}) {
       signal,
     });
   } catch (e) {
-    // ইচ্ছা করে বাতিল করা request (যেমন নতুন search শুরু হওয়ায়) সার্ভার-সমস্যা নয়; ডাকা জায়গা নিজে চিনে নেয়
+    // ইচ্ছা করে Cancel করা request (যেমন নতুন search শুরু হওয়ায়) সার্ভার-সমস্যা নয়; ডাকা জায়গা নিজে চিনে নেয়
     if (e?.name === 'AbortError') throw e;
-    throw new ApiError('সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না। ইন্টারনেট বা সার্ভার চালু আছে কিনা দেখে আবার চেষ্টা করুন।', {
+    throw new ApiError('Cannot reach the server. Check your internet connection and that the server is running, then try again.', {
       code: 'NETWORK',
     });
   }
@@ -44,7 +44,7 @@ async function request(method, path, { body, headers, signal } = {}) {
     const message =
       data && typeof data.message === 'string' && data.message
         ? data.message
-        : 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।';
+        : 'Something went wrong. Please try again.';
     throw new ApiError(message, { status: res.status, code: (data && data.code) || 'UNKNOWN' });
   }
   return data;

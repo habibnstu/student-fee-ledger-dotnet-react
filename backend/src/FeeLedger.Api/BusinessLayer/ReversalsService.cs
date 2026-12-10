@@ -22,9 +22,9 @@ public class ReversalsService
     {
         var reason = req?.Reason?.Trim();
         if (string.IsNullOrEmpty(reason))
-            throw AppException.BadRequest("REASON_REQUIRED", "Reverse করার কারণ লিখুন।");
+            throw AppException.BadRequest("REASON_REQUIRED", "Enter a reason for the reversal.");
         if (reason.Length > MaxReasonLength)
-            throw AppException.BadRequest("REASON_TOO_LONG", $"কারণ {MaxReasonLength} অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("REASON_TOO_LONG", $"The reason cannot be longer than {MaxReasonLength} characters.");
 
         await using var conn = await db.OpenConnectionAsync();
         await using var tx = await conn.BeginTransactionAsync();
@@ -33,7 +33,7 @@ public class ReversalsService
         // ---- ১. payment কোন student-এর, সেটা আগে জেনে নিই (এখনো কোনো lock নয়) ----
         var studentId = await conn.QuerySingleOrDefaultAsync<Guid?>(
             "SELECT StudentId FROM tblPayment WHERE PaymentId = @paymentId", new { paymentId }, tx)
-            ?? throw AppException.NotFound("PAYMENT_NOT_FOUND", "এই payment পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("PAYMENT_NOT_FOUND", "Payment not found.");
 
         // ---- ২. student row lock। payment-এর মতো একই ক্রম: আগে student, তারপর (লাগলে) branch counter।
         //         reversal-এ counter লাগে না, কারণ reversal-এর আলাদা receipt নম্বর নেই। ----
@@ -80,5 +80,5 @@ public class ReversalsService
     }
 
     private static AppException AlreadyReversed() =>
-        AppException.Conflict("ALREADY_REVERSED", "এই payment আগেই reverse করা হয়েছে। একটা payment শুধু একবারই reverse করা যায়।");
+        AppException.Conflict("ALREADY_REVERSED", "This payment has already been reversed. A payment can be reversed only once.");
 }

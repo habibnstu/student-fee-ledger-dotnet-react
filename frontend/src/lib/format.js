@@ -1,7 +1,7 @@
 // সব তারিখ-সময় Asia/Dhaka-তে দেখানো হয়, browser-এর timezone যা-ই হোক।
 const TZ = 'Asia/Dhaka';
 
-const dateTimeFmt = new Intl.DateTimeFormat('bn-BD', {
+const dateTimeFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: TZ,
   year: 'numeric',
   month: 'short',
@@ -11,7 +11,7 @@ const dateTimeFmt = new Intl.DateTimeFormat('bn-BD', {
   hour12: true,
 });
 
-const dateFmt = new Intl.DateTimeFormat('bn-BD', {
+const dateFmt = new Intl.DateTimeFormat('en-US', {
   timeZone: TZ,
   year: 'numeric',
   month: 'short',
@@ -43,7 +43,7 @@ export function parseWholeNumber(text) {
   return Number.isSafeInteger(n) ? n : null;
 }
 
-const numberFmt = new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 });
+const numberFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 export function formatNumber(n) {
   return n === null || n === undefined ? '—' : numberFmt.format(n);
@@ -52,5 +52,6 @@ export function formatNumber(n) {
 // টাকা সব পূর্ণ সংখ্যা
 export function formatTaka(amount) {
   if (amount === null || amount === undefined) return '—';
-  return `${new Intl.NumberFormat('bn-BD').format(amount)} ৳`;
+  const text = new Intl.NumberFormat('en-US').format(Math.abs(amount));
+  return amount < 0 ? `-৳${text}` : `৳${text}`;
 }

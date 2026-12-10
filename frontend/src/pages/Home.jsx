@@ -20,18 +20,18 @@ export default function Home() {
 
   return (
     <section>
-      <h1>স্বাগতম</h1>
-      <p>Student-এর fee ও due হিসাবের system। বাকি পাতাগুলো ধাপে ধাপে যোগ হবে।</p>
+      <h1>Welcome</h1>
+      <p>A system to manage student fees, payments and dues.</p>
 
       <div className="card">
-        <h2>সার্ভারের অবস্থা</h2>
-        {state.loading && <p>পরীক্ষা করা হচ্ছে…</p>}
-        {!state.loading && !state.error && <p className="ok">সার্ভার ও database ঠিকভাবে চলছে।</p>}
+        <h2>Server status</h2>
+        {state.loading && <p>Checking…</p>}
+        {!state.loading && !state.error && <p className="ok">The server and database are running normally.</p>}
         {state.error && (
           <>
             <p className="err">{state.error}</p>
             <button type="button" onClick={check}>
-              আবার চেষ্টা করুন
+              Try again
             </button>
           </>
         )}

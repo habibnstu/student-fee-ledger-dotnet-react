@@ -1,4 +1,4 @@
-// প্রতিটা "টাকা নাও" প্রচেষ্টার জন্য একটা অনন্য নম্বর (Idempotency-Key)।
+// প্রতিটা "Take payment" প্রচেষ্টার জন্য একটা অনন্য নম্বর (Idempotency-Key)।
 // একই নম্বরে আবার পাঠালে server নতুন payment না করে আগেরটাই ফেরত দেয়।
 export function newIdempotencyKey() {
   const c = globalThis.crypto;

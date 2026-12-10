@@ -6,7 +6,7 @@ const STORAGE_KEY = 'feeledger.branchId';
 
 export function useBranch() {
   const ctx = useContext(BranchContext);
-  if (!ctx) throw new Error('useBranch BranchProvider-এর ভেতরে ব্যবহার করতে হবে');
+  if (!ctx) throw new Error('useBranch must be used inside BranchProvider');
   return ctx;
 }
 

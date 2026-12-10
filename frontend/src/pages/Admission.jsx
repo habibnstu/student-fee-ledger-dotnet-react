@@ -38,7 +38,7 @@ function AccountTable({ rows, totalFee, totalDiscount, totalPayable }) {
       </tbody>
       <tfoot>
         <tr>
-          <th>মোট</th>
+          <th>Total</th>
           <th className="num">{formatTaka(totalFee)}</th>
           <th className="num">{formatTaka(totalDiscount)}</th>
           <th className="num">{formatTaka(totalPayable)}</th>
@@ -123,14 +123,14 @@ export default function Admission() {
     e.preventDefault();
     setFormError(null);
 
-    if (!branch) return setFormError('উপরের dropdown থেকে আগে branch বাছুন।');
+    if (!branch) return setFormError('Select a branch from the dropdown at the top first.');
     const trimmed = name.trim();
-    if (!trimmed) return setFormError('Student-এর নাম লিখুন।');
+    if (!trimmed) return setFormError('Enter the student name.');
     const normalized = normalizeMobile(mobile);
-    if (!normalized) return setFormError('মোবাইল নম্বর ঠিক নয়। ১১ digit-এর নম্বর লিখুন, যেমন 01712345678।');
-    if (!program) return setFormError('Program বাছুন।');
-    if (picked.size === 0) return setFormError('কমপক্ষে একটা course বাছুন।');
-    if (bp === null) return setFormError('Discount ০ থেকে ১০০-এর মধ্যে হতে হবে, দশমিকের পর সর্বোচ্চ ২ ঘর (যেমন 12.5)।');
+    if (!normalized) return setFormError('The mobile number is not valid. Enter an 11-digit number, e.g. 01712345678.');
+    if (!program) return setFormError('Select a program.');
+    if (picked.size === 0) return setFormError('Select at least one course.');
+    if (bp === null) return setFormError('Discount must be between 0 and 100, with at most 2 decimal places (e.g. 12.5).');
 
     try {
       const created = await api.post('/students', {
@@ -143,7 +143,7 @@ export default function Admission() {
         discountPercent: Number(bpToPercentText(bp)),
       });
       setResult(created);
-      toast.success(`${created.name}-কে ভর্তি করা হয়েছে।`);
+      toast.success(`${created.name} was admitted.`);
       setName('');
       setMobile('');
       setPicked(new Set());
@@ -157,19 +157,19 @@ export default function Admission() {
 
   return (
     <section>
-      <h1>ভর্তি</h1>
+      <h1>Admission</h1>
 
       {!branch && (
         <div className="card">
-          <p className="err">ভর্তি করতে হলে উপরের dropdown থেকে branch বাছুন। কোনো branch না থাকলে আগে Setup-এ branch তৈরি করুন।</p>
+          <p className="err">Select a branch from the dropdown at the top to admit a student. If there is no branch, create one in Setup first.</p>
         </div>
       )}
 
       {result && (
         <div className="card success-card">
-          <h2>ভর্তি সম্পন্ন: {result.name}</h2>
+          <h2>Admission complete: {result.name}</h2>
           <p className="muted">
-            মোবাইল {result.mobile} · {result.programName} · {result.branchName} branch · Discount {result.discountPercent}%
+            Mobile {result.mobile} · {result.programName} · {result.branchName} branch · Discount {result.discountPercent}%
           </p>
           <AccountTable
             rows={result.courses.map((c) => ({ courseId: c.courseId, name: c.courseName, fee: c.fee, discount: c.discount, payable: c.payable }))}
@@ -178,38 +178,38 @@ export default function Admission() {
             totalPayable={result.totalPayable}
           />
           <p>
-            <strong>মোট payable: {formatTaka(result.totalPayable)}</strong> — এখনো কোনো টাকা জমা হয়নি।
+            <strong>Total payable: {formatTaka(result.totalPayable)}</strong> — no payment received yet.
           </p>
           <div className="form-actions">
-            <Link to={`/students/${result.studentId}`}>Student details দেখুন</Link>
+            <Link to={`/students/${result.studentId}`}>View student details</Link>
             <button type="button" className="secondary" onClick={() => setResult(null)}>
-              ঠিক আছে
+              OK
             </button>
           </div>
         </div>
       )}
 
       <div className="card">
-        {loading && programs.length === 0 && <p>Program আনা হচ্ছে…</p>}
+        {loading && programs.length === 0 && <p>Loading programs…</p>}
         {loadError && (
           <p className="err">
             {loadError}{' '}
             <button type="button" className="link-btn" onClick={loadPrograms}>
-              আবার চেষ্টা করুন
+              Try again
             </button>
           </p>
         )}
-        {!loading && !loadError && programs.length === 0 && <p className="muted">কোনো program নেই। আগে Setup-এ program তৈরি করুন।</p>}
+        {!loading && !loadError && programs.length === 0 && <p className="muted">There are no programs. Create a program in Setup first.</p>}
 
         {programs.length > 0 && (
           <form onSubmit={submit} noValidate>
             <div className="form-row">
               <label>
-                Student-এর নাম
+                Student name
                 <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} disabled={submitting} />
               </label>
               <label>
-                মোবাইল
+                Mobile
                 <input
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
@@ -221,7 +221,7 @@ export default function Admission() {
               <label>
                 Program
                 <select value={programId} onChange={(e) => changeProgram(e.target.value)} disabled={submitting}>
-                  <option value="">— বাছুন —</option>
+                  <option value="">— Select —</option>
                   {programs.map((p) => (
                     <option key={p.programId} value={p.programId}>
                       {p.name}
@@ -233,7 +233,7 @@ export default function Admission() {
 
             {program && (
               <>
-                <h3>Course বাছুন (একাধিক হতে পারে)</h3>
+                <h3>Select courses (one or more)</h3>
                 <div className="course-picks">
                   {program.courses.map((c) => (
                     <label key={c.courseId} className="pick">
@@ -254,17 +254,17 @@ export default function Admission() {
                     value={discountText}
                     onChange={(e) => setDiscountText(e.target.value)}
                     inputMode="decimal"
-                    placeholder="যেমন: 15 বা 12.5"
+                    placeholder="e.g. 15 or 12.5"
                     disabled={submitting}
                   />
                 </label>
-                {bp === null && <p className="err">Discount ০ থেকে ১০০-এর মধ্যে হতে হবে, দশমিকের পর সর্বোচ্চ ২ ঘর।</p>}
+                {bp === null && <p className="err">Discount must be between 0 and 100, with at most 2 decimal places.</p>}
 
                 {preview && (
                   <>
-                    <h3>হিসাব (ভর্তির আগে দেখে নিন)</h3>
+                    <h3>Calculation (review before admitting)</h3>
                     <AccountTable {...preview} />
-                    <p className="muted">এটা আনুমানিক দেখানো; Save করলে server-এর হিসাব চূড়ান্ত হবে।</p>
+                    <p className="muted">This is an estimate; the server calculation is final when you save.</p>
                   </>
                 )}
               </>
@@ -272,7 +272,7 @@ export default function Admission() {
 
             <div className="form-actions">
               <button type="submit" disabled={submitting || !branch}>
-                {submitting ? 'ভর্তি হচ্ছে…' : 'ভর্তি করুন'}
+                {submitting ? 'Admitting…' : 'Admit student'}
               </button>
             </div>
             {formError && (

@@ -31,12 +31,12 @@ public class StudentsService
         var take = limit ?? DefaultPageSize;
         var skip = offset ?? 0;
         if (take < 1 || skip < 0)
-            throw AppException.BadRequest("PAGING_INVALID", "পাতার সংখ্যা ঠিক নয়।");
+            throw AppException.BadRequest("PAGING_INVALID", "The page number or page size is not valid.");
         take = Math.Min(take, MaxPageSize);
 
         var search = q?.Trim();
         if (search is { Length: > 100 })
-            throw AppException.BadRequest("SEARCH_TOO_LONG", "খোঁজার লেখা ১০০ অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("SEARCH_TOO_LONG", "The search text cannot be longer than 100 characters.");
 
         var parameters = new DynamicParameters();
         var where = "";
@@ -83,7 +83,7 @@ public class StudentsService
               JOIN tblBranch b ON b.BranchId = s.BranchId
               JOIN tblProgram p ON p.ProgramId = s.ProgramId
               WHERE s.StudentId = @studentId", new { studentId })
-            ?? throw AppException.NotFound("STUDENT_NOT_FOUND", "এই student পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("STUDENT_NOT_FOUND", "Student not found.");
 
         student.DiscountPercent = student.DiscountBp / 100m;
 
@@ -136,31 +136,31 @@ public class StudentsService
         // ---- input যাচাই ----
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
-            throw AppException.BadRequest("STUDENT_NAME_REQUIRED", "Student-এর নাম লিখুন।");
+            throw AppException.BadRequest("STUDENT_NAME_REQUIRED", "Enter the student name.");
         if (name.Length > 150)
-            throw AppException.BadRequest("STUDENT_NAME_TOO_LONG", "Student-এর নাম ১৫০ অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("STUDENT_NAME_TOO_LONG", "The student name cannot be longer than 150 characters.");
 
         var mobile = NormalizeMobile(req!.Mobile);
         if (mobile is null)
-            throw AppException.BadRequest("MOBILE_INVALID", "মোবাইল নম্বর ঠিক নয়। ১১ digit-এর নম্বর লিখুন, যেমন 01712345678।");
+            throw AppException.BadRequest("MOBILE_INVALID", "The mobile number is not valid. Enter an 11-digit number, e.g. 01712345678.");
 
         if (req.BranchId is null)
-            throw AppException.BadRequest("BRANCH_REQUIRED", "কোন branch-এ ভর্তি হচ্ছে সেটা বাছুন।");
+            throw AppException.BadRequest("BRANCH_REQUIRED", "Select the branch the student is being admitted to.");
         if (req.ProgramId is null)
-            throw AppException.BadRequest("PROGRAM_REQUIRED", "Program বাছুন।");
+            throw AppException.BadRequest("PROGRAM_REQUIRED", "Select a program.");
 
         var courseIds = req.CourseIds ?? new();
         if (courseIds.Count == 0)
-            throw AppException.BadRequest("COURSES_REQUIRED", "কমপক্ষে একটা course বাছুন।");
+            throw AppException.BadRequest("COURSES_REQUIRED", "Select at least one course.");
         if (courseIds.Count > MaxCourses || courseIds.Distinct().Count() != courseIds.Count)
-            throw AppException.BadRequest("COURSES_INVALID", "Course-এর তালিকা ঠিক নয়। একই course দুইবার দেওয়া যায় না।");
+            throw AppException.BadRequest("COURSES_INVALID", "The course list is not valid. The same course cannot be given twice.");
 
         var percent = req.DiscountPercent ?? 0m;
         if (percent < 0 || percent > 100)
-            throw AppException.BadRequest("DISCOUNT_RANGE", "Discount ০ থেকে ১০০ শতাংশের মধ্যে হতে হবে।");
+            throw AppException.BadRequest("DISCOUNT_RANGE", "Discount must be between 0 and 100 percent.");
         var bpExact = percent * 100m;
         if (bpExact != decimal.Truncate(bpExact))
-            throw AppException.BadRequest("DISCOUNT_DECIMALS", "Discount-এ দশমিকের পর সর্বোচ্চ ২ ঘর দেওয়া যায়।");
+            throw AppException.BadRequest("DISCOUNT_DECIMALS", "Discount can have at most 2 decimal places.");
         var bp = (int)bpExact;
 
         await using var conn = await db.OpenConnectionAsync();
@@ -168,17 +168,17 @@ public class StudentsService
 
         var branchName = await conn.QuerySingleOrDefaultAsync<string>(
             "SELECT Name FROM tblBranch WHERE BranchId = @id", new { id = req.BranchId }, tx)
-            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "এই branch পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "Branch not found.");
         var programName = await conn.QuerySingleOrDefaultAsync<string>(
             "SELECT Name FROM tblProgram WHERE ProgramId = @id", new { id = req.ProgramId }, tx)
-            ?? throw AppException.NotFound("PROGRAM_NOT_FOUND", "এই program পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("PROGRAM_NOT_FOUND", "Program not found.");
 
         // fee সবসময় DB থেকে, এই transaction-এ। cache থেকে কখনো নয়।
         var found = (await conn.QueryAsync<(Guid CourseId, string Name, int Fee)>(
             "SELECT CourseId, Name, Fee FROM tblCourse WHERE ProgramId = @programId AND CourseId = ANY(@ids)",
             new { programId = req.ProgramId, ids = courseIds.ToArray() }, tx)).ToDictionary(c => c.CourseId);
         if (found.Count != courseIds.Count)
-            throw AppException.BadRequest("COURSE_NOT_IN_PROGRAM", "বাছা course-গুলোর কোনোটা এই program-এর নয় বা পাওয়া যায়নি। পাতাটি reload করে আবার বাছুন।");
+            throw AppException.BadRequest("COURSE_NOT_IN_PROGRAM", "One of the selected courses does not belong to this program or was not found. Reload the page and select again.");
 
         // ব্যবহারকারীর বাছার ক্রমেই রাখি
         var chosen = courseIds.Select(id => found[id]).ToList();

@@ -6,7 +6,7 @@ import { useSubmit } from '../lib/useSubmit.js';
 
 const MAX_REASON = 500;
 
-// Payment তালিকার একটা সারি। reverse হওয়া হলে কেটে দেখায় (মুছে নয়), নইলে "Reverse" বাটন।
+// Paymentsর একটা সারি। reverse হওয়া হলে কেটে দেখায় (মুছে নয়), নইলে "Reverse" বাটন।
 // প্রতি সারির নিজস্ব useSubmit, তাই একটা সারির double-click অন্যটাকে আটকায় না, আর নিজেরটা একবারের বেশি যায় না।
 export default function PaymentRow({ payment: p, onChanged }) {
   const toast = useToast();
@@ -20,12 +20,12 @@ export default function PaymentRow({ payment: p, onChanged }) {
     e?.preventDefault?.();
     setError(null);
     const text = reason.trim();
-    if (!text) return setError('Reverse করার কারণ লিখুন।');
-    if (text.length > MAX_REASON) return setError(`কারণ ${MAX_REASON} অক্ষরের বেশি হতে পারবে না।`);
+    if (!text) return setError('Enter a reason for the reversal.');
+    if (text.length > MAX_REASON) return setError(`The reason cannot be longer than ${MAX_REASON} characters.`);
 
     try {
       const r = await api.post(`/payments/${p.paymentId}/reversal`, { reason: text });
-      toast.success(`রসিদ ${r.receiptNo}-এর ${formatTaka(r.amount)} reverse করা হয়েছে। এখন due ${formatTaka(r.due)}।`);
+      toast.success(`Receipt ${r.receiptNo} (${formatTaka(r.amount)}) was reversed. Due is now ${formatTaka(r.due)}.`);
       setOpen(false);
       setReason('');
       await onChanged();
@@ -49,9 +49,9 @@ export default function PaymentRow({ payment: p, onChanged }) {
         <td>
           {reversed ? (
             <>
-              <span className="badge badge-reversed">Reverse হয়েছে</span>
+              <span className="badge badge-reversed">Reversed</span>
               <div className="muted">
-                {formatDateTime(p.reversedAt)} — কারণ: {p.reversalReason}
+                {formatDateTime(p.reversedAt)} — Reason: {p.reversalReason}
               </div>
             </>
           ) : (
@@ -66,16 +66,16 @@ export default function PaymentRow({ payment: p, onChanged }) {
           <td colSpan={5}>
             <form onSubmit={confirm} noValidate className="reverse-form">
               <p className="warn">
-                রসিদ <strong>{p.receiptNo}</strong>-এর {formatTaka(p.amount)} reverse করবেন? এটা আর ফেরানো যাবে না। রসিদ নম্বরটা আর ব্যবহার হবে না, আর এই টাকা student-এর due-তে ফিরে যাবে।
+                Reverse receipt <strong>{p.receiptNo}</strong> ({formatTaka(p.amount)})? This cannot be undone. The receipt number will not be reused, and this amount goes back into the student's due.
               </p>
               <label className="field">
-                Reverse করার কারণ (বাধ্যতামূলক)
+                Reason for reversal (required)
                 <textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={2}
                   maxLength={MAX_REASON}
-                  placeholder="যেমন: ভুল student-এর নামে টাকা নেওয়া হয়েছিল"
+                  placeholder="e.g. Payment was taken under the wrong student"
                   disabled={submitting}
                   autoFocus
                 />
@@ -87,7 +87,7 @@ export default function PaymentRow({ payment: p, onChanged }) {
               )}
               <div className="form-actions">
                 <button type="submit" className="danger" disabled={submitting}>
-                  {submitting ? 'Reverse হচ্ছে…' : 'হ্যাঁ, reverse করুন'}
+                  {submitting ? 'Reversing…' : 'Yes, reverse'}
                 </button>
                 <button
                   type="button"
@@ -98,7 +98,7 @@ export default function PaymentRow({ payment: p, onChanged }) {
                     setError(null);
                   }}
                 >
-                  বাতিল
+                  Cancel
                 </button>
               </div>
             </form>

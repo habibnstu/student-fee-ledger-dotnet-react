@@ -25,7 +25,7 @@ public class CollectionsService
         if (string.IsNullOrWhiteSpace(date)
             || !DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             || day.Year < 2000 || day.Year > 2100)
-            throw AppException.BadRequest("INVALID_DATE", "তারিখ YYYY-MM-DD রূপে দিন (যেমন 2026-12-10)।");
+            throw AppException.BadRequest("INVALID_DATE", "Enter the date as YYYY-MM-DD (e.g. 2026-12-10).");
 
         // [দিনের ০০:০০, পরের দিনের ০০:০০) বাংলাদেশ সময়, UTC-তে রূপান্তর। server-এর local timezone কোথাও ব্যবহার হয়নি।
         var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Dhaka).UtcDateTime;
@@ -37,7 +37,7 @@ public class CollectionsService
 
         var branch = await conn.QuerySingleOrDefaultAsync<(Guid BranchId, int BranchNo, string Name)?>(
             "SELECT BranchId, BranchNo, Name FROM tblBranch WHERE BranchId = @branchId", new { branchId }, tx)
-            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "এই branch পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "Branch not found.");
 
         var args = new { branchId, start, end, limit = ListLimit };
 

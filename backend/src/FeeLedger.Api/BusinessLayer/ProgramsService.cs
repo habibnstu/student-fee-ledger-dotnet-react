@@ -51,15 +51,15 @@ public class ProgramsService
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
-            throw AppException.BadRequest("PROGRAM_NAME_REQUIRED", "Program-এর নাম লিখুন।");
+            throw AppException.BadRequest("PROGRAM_NAME_REQUIRED", "Enter the program name.");
         if (name.Length > 150)
-            throw AppException.BadRequest("PROGRAM_NAME_TOO_LONG", "Program-এর নাম ১৫০ অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("PROGRAM_NAME_TOO_LONG", "The program name cannot be longer than 150 characters.");
 
         var courses = req!.Courses ?? new();
         if (courses.Count == 0)
-            throw AppException.BadRequest("COURSES_REQUIRED", "কমপক্ষে একটা course দিন।");
+            throw AppException.BadRequest("COURSES_REQUIRED", "Add at least one course.");
         if (courses.Count > MaxCourses)
-            throw AppException.BadRequest("TOO_MANY_COURSES", $"একটা program-এ সর্বোচ্চ {MaxCourses}টা course দেওয়া যায়।");
+            throw AppException.BadRequest("TOO_MANY_COURSES", $"A program can have at most {MaxCourses} courses.");
 
         var cleaned = new List<(string Name, int Fee)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -68,12 +68,12 @@ public class ProgramsService
             var n = i + 1;
             var courseName = courses[i]?.Name?.Trim();
             if (string.IsNullOrEmpty(courseName))
-                throw AppException.BadRequest("COURSE_NAME_REQUIRED", $"{n} নম্বর course-এর নাম লিখুন।");
+                throw AppException.BadRequest("COURSE_NAME_REQUIRED", $"Enter a name for course {n}.");
             if (courseName.Length > 150)
-                throw AppException.BadRequest("COURSE_NAME_TOO_LONG", $"{n} নম্বর course-এর নাম ১৫০ অক্ষরের বেশি হতে পারবে না।");
+                throw AppException.BadRequest("COURSE_NAME_TOO_LONG", $"The name of course {n} cannot be longer than 150 characters.");
             if (!seen.Add(courseName))
-                throw AppException.BadRequest("COURSE_NAME_DUPLICATE", $"\"{courseName}\" নামে একই program-এ দুইটা course দেওয়া যাবে না।");
-            var fee = ValidateFee(courses[i]!.Fee, $"{n} নম্বর course-এর");
+                throw AppException.BadRequest("COURSE_NAME_DUPLICATE", $"A program cannot have two courses named \"{courseName}\".");
+            var fee = ValidateFee(courses[i]!.Fee, $"Course {n}:");
             cleaned.Add((courseName, fee));
         }
 
@@ -100,7 +100,7 @@ public class ProgramsService
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
-            throw AppException.Conflict("PROGRAM_NAME_EXISTS", "এই নামে আগেই একটি program আছে।");
+            throw AppException.Conflict("PROGRAM_NAME_EXISTS", "A program with this name already exists.");
         }
 
         await cache.RemoveAsync(CacheKeys.Programs);
@@ -116,7 +116,7 @@ public class ProgramsService
             "UPDATE tblCourse SET Fee = @fee WHERE CourseId = @courseId RETURNING CourseId, ProgramId, Name, Fee",
             new { fee, courseId });
         if (course is null)
-            throw AppException.NotFound("COURSE_NOT_FOUND", "এই course পাওয়া যায়নি।");
+            throw AppException.NotFound("COURSE_NOT_FOUND", "Course not found.");
 
         await cache.RemoveAsync(CacheKeys.Programs);
         return course;
@@ -125,9 +125,9 @@ public class ProgramsService
     private static int ValidateFee(int? fee, string who)
     {
         if (fee is null)
-            throw AppException.BadRequest("FEE_REQUIRED", $"{who} fee লিখুন।".Trim());
+            throw AppException.BadRequest("FEE_REQUIRED", $"{who} Enter the fee.".Trim());
         if (fee < 0 || fee > MaxFee)
-            throw AppException.BadRequest("FEE_INVALID", $"{who} fee ০ থেকে {MaxFee:N0} টাকার মধ্যে একটা পূর্ণ সংখ্যা হতে হবে।".Trim());
+            throw AppException.BadRequest("FEE_INVALID", $"{who} The fee must be a whole number between 0 and {MaxFee:N0}.".Trim());
         return fee.Value;
     }
 }

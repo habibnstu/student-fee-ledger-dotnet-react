@@ -51,21 +51,21 @@ public class RedisAndErrorTests(TestApp app)
         var notFound = await api.Get("/no-such-route");
         Assert.Equal(404, notFound.Code);
         Assert.False(string.IsNullOrWhiteSpace(notFound.ErrorCode));
-        Assert.Matches("[ঀ-৿]", notFound.Message); // বাংলা অক্ষর
+        Assert.Matches("[A-Za-z]{3,}", notFound.Message); // readable English message
 
         var wrongMethod = await api.Send(HttpMethod.Delete, "/branches");
         Assert.Equal(405, wrongMethod.Code);
-        Assert.Matches("[ঀ-৿]", wrongMethod.Message);
+        Assert.Matches("[A-Za-z]{3,}", wrongMethod.Message); // readable English message
 
         var emptyName = await api.Post("/branches", new { name = "  " });
         Assert.Equal(400, emptyName.Code);
-        Assert.Matches("[ঀ-৿]", emptyName.Message);
+        Assert.Matches("[A-Za-z]{3,}", emptyName.Message); // readable English message
 
         var student = await api.Get($"/students/{Guid.NewGuid()}");
         Assert.Equal(404, student.Code);
         Assert.Equal("STUDENT_NOT_FOUND", student.ErrorCode);
         var badGuid = await api.Get("/students/abc");
         Assert.Equal(404, badGuid.Code);
-        Assert.Matches("[ঀ-৿]", badGuid.Message);
+        Assert.Matches("[A-Za-z]{3,}", badGuid.Message); // readable English message
     }
 }

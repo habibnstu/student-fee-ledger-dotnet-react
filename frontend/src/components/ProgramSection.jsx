@@ -5,9 +5,9 @@ import { formatTaka, parseWholeNumber } from '../lib/format.js';
 import { useSubmit } from '../lib/useSubmit.js';
 
 const MAX_FEE = 10000000;
-const FEE_HINT = `fee ০ থেকে ${new Intl.NumberFormat('bn-BD').format(MAX_FEE)} টাকার মধ্যে একটা পূর্ণ সংখ্যা হতে হবে।`;
+const FEE_HINT = `The fee must be a whole number between 0 and ${new Intl.NumberFormat('en-US').format(MAX_FEE)}.`;
 
-// একটা course-এর সারি: বর্তমান fee দেখায়, "fee বদলান" চাপলে input আসে
+// একটা course-এর সারি: বর্তমান fee দেখায়, "Change fee" চাপলে input আসে
 function CourseRow({ course, onChanged }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -25,7 +25,7 @@ function CourseRow({ course, onChanged }) {
     }
     try {
       await api.patch(`/courses/${course.courseId}`, { fee });
-      toast.success(`"${course.name}"-এর fee এখন ${formatTaka(fee)}। আগের ভর্তি হওয়া student-দের হিসাব বদলায়নি।`);
+      toast.success(`The fee for "${course.name}" is now ${formatTaka(fee)}. Students admitted earlier are not affected.`);
       setEditing(false);
       await onChanged();
     } catch (err) {
@@ -44,14 +44,14 @@ function CourseRow({ course, onChanged }) {
               onChange={(e) => setValue(e.target.value)}
               inputMode="numeric"
               autoFocus
-              aria-label={`${course.name}-এর নতুন fee`}
+              aria-label={`New fee for ${course.name}`}
               disabled={saving}
             />
             <button type="submit" disabled={saving}>
-              {saving ? 'সেভ হচ্ছে…' : 'সেভ'}
+              {saving ? 'Saving…' : 'Save'}
             </button>
             <button type="button" className="secondary" disabled={saving} onClick={() => setEditing(false)}>
-              বাতিল
+              Cancel
             </button>
             {error && (
               <span className="err" role="alert">
@@ -74,7 +74,7 @@ function CourseRow({ course, onChanged }) {
               setEditing(true);
             }}
           >
-            fee বদলান
+            Change fee
           </button>
         )}
       </td>
@@ -98,24 +98,24 @@ function NewProgramForm({ onCreated }) {
     setFormError(null);
 
     const programName = name.trim();
-    if (!programName) return setFormError('Program-এর নাম লিখুন।');
+    if (!programName) return setFormError('Enter the program name.');
 
     const payload = [];
     const seen = new Set();
     for (let i = 0; i < courses.length; i++) {
       const n = i + 1;
       const courseName = courses[i].name.trim();
-      if (!courseName) return setFormError(`${n} নম্বর course-এর নাম লিখুন।`);
-      if (seen.has(courseName.toLowerCase())) return setFormError(`"${courseName}" নামে দুইটা course দেওয়া যাবে না।`);
+      if (!courseName) return setFormError(`Enter a name for course ${n}.`);
+      if (seen.has(courseName.toLowerCase())) return setFormError(`Two courses cannot have the same name "${courseName}".`);
       seen.add(courseName.toLowerCase());
       const fee = parseWholeNumber(courses[i].fee);
-      if (fee === null || fee > MAX_FEE) return setFormError(`${n} নম্বর course-এর ${FEE_HINT}`);
+      if (fee === null || fee > MAX_FEE) return setFormError(`Course ${n}: ${FEE_HINT}`);
       payload.push({ name: courseName, fee });
     }
 
     try {
       const created = await api.post('/programs', { name: programName, courses: payload });
-      toast.success(`"${created.name}" program তৈরি হয়েছে।`);
+      toast.success(`Program "${created.name}" was created.`);
       setName('');
       setCourses([{ key: nextKey.current++, name: '', fee: '' }]);
       await onCreated();
@@ -127,36 +127,36 @@ function NewProgramForm({ onCreated }) {
   return (
     <form onSubmit={submit} noValidate>
       <label className="field">
-        Program-এর নাম
+        Program name
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={150}
-          placeholder="যেমন: Web Development - Spring 2027 Batch"
+          placeholder="e.g. Web Development - Spring 2027 Batch"
           disabled={submitting}
         />
       </label>
 
-      <h3>Course ও fee</h3>
+      <h3>Courses and fees</h3>
       {courses.map((c, i) => (
         <div className="form-row course-line" key={c.key}>
           <label>
-            {i + 1} নম্বর course
+            Course {i + 1}
             <input
               value={c.name}
               onChange={(e) => updateCourse(c.key, { name: e.target.value })}
               maxLength={150}
-              placeholder="যেমন: Frontend"
+              placeholder="e.g. Frontend"
               disabled={submitting}
             />
           </label>
           <label>
-            Fee (টাকা)
+            Fee (BDT)
             <input
               value={c.fee}
               onChange={(e) => updateCourse(c.key, { fee: e.target.value })}
               inputMode="numeric"
-              placeholder="যেমন: 15000"
+              placeholder="e.g. 15000"
               disabled={submitting}
             />
           </label>
@@ -166,17 +166,17 @@ function NewProgramForm({ onCreated }) {
             onClick={() => removeCourse(c.key)}
             disabled={submitting || courses.length === 1}
           >
-            সরান
+            Remove
           </button>
         </div>
       ))}
 
       <div className="form-actions">
         <button type="button" className="secondary" onClick={addCourse} disabled={submitting}>
-          + আরেকটা course
+          + Add another course
         </button>
         <button type="submit" disabled={submitting}>
-          {submitting ? 'তৈরি হচ্ছে…' : 'Program তৈরি করুন'}
+          {submitting ? 'Creating…' : 'Create program'}
         </button>
       </div>
       {formError && (
@@ -211,21 +211,21 @@ export default function ProgramSection() {
 
   return (
     <div className="card">
-      <h2>Program ও Course</h2>
+      <h2>Programs and Courses</h2>
       <NewProgramForm onCreated={load} />
 
-      <h3>সব program</h3>
-      <p className="muted">Course-এর fee বদলালে শুধু নতুন ভর্তির উপর প্রভাব পড়ে; আগে ভর্তি হওয়া student-দের fee, discount, payable ও due অপরিবর্তিত থাকে।</p>
-      {loading && programs.length === 0 && <p>আনা হচ্ছে…</p>}
+      <h3>All programs</h3>
+      <p className="muted">Changing a course fee only affects new admissions; the fee, discount, payable and due of students admitted earlier stay unchanged.</p>
+      {loading && programs.length === 0 && <p>Loading…</p>}
       {error && (
         <p className="err">
           {error}{' '}
           <button type="button" className="link-btn" onClick={load}>
-            আবার চেষ্টা করুন
+            Try again
           </button>
         </p>
       )}
-      {!loading && !error && programs.length === 0 && <p className="muted">এখনো কোনো program নেই। উপরের form থেকে তৈরি করুন।</p>}
+      {!loading && !error && programs.length === 0 && <p className="muted">No programs yet. Create one using the form above.</p>}
       {programs.map((p) => (
         <div className="program" key={p.programId}>
           <h4>{p.name}</h4>
@@ -233,7 +233,7 @@ export default function ProgramSection() {
             <thead>
               <tr>
                 <th>Course</th>
-                <th>বর্তমান fee</th>
+                <th>Current fee</th>
                 <th />
               </tr>
             </thead>

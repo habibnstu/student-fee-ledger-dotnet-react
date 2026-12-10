@@ -70,7 +70,7 @@ app.MapGet("/health", async (NpgsqlDataSource db) =>
     catch (Exception ex)
     {
         app.Logger.LogError(ex, "health check ব্যর্থ");
-        throw new AppException(503, "DB_UNAVAILABLE", "Database-এর সাথে যোগাযোগ করা যাচ্ছে না।");
+        throw new AppException(503, "DB_UNAVAILABLE", "Cannot reach the database.");
     }
 }).WithTags("Health");
 

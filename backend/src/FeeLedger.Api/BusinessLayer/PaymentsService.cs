@@ -31,12 +31,12 @@ public class PaymentsService
         // ---- input যাচাই (DB ছোঁয়ার আগে) ----
         var key = (idempotencyKey ?? "").Trim();
         if (key.Length == 0)
-            throw AppException.BadRequest("IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key header দেওয়া হয়নি।");
+            throw AppException.BadRequest("IDEMPOTENCY_KEY_REQUIRED", "The Idempotency-Key header is missing.");
         if (key.Length > 100)
-            throw AppException.BadRequest("IDEMPOTENCY_KEY_INVALID", "Idempotency-Key ১০০ অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("IDEMPOTENCY_KEY_INVALID", "The Idempotency-Key cannot be longer than 100 characters.");
 
         if (req?.Amount is not { } amount || amount <= 0)
-            throw AppException.BadRequest("AMOUNT_INVALID", "টাকার অঙ্ক ০-র বেশি একটা পূর্ণ সংখ্যা হতে হবে।");
+            throw AppException.BadRequest("AMOUNT_INVALID", "The amount must be a whole number greater than 0.");
 
         var now = DateTimeOffset.UtcNow;
         var receivedAt = ParseReceivedAt(req.ReceivedAt, now) ?? now;
@@ -51,7 +51,7 @@ public class PaymentsService
         var student = await conn.QuerySingleOrDefaultAsync<StudentLockRow>(
             "SELECT StudentId, BranchId, TotalPayable FROM tblStudent WHERE StudentId = @studentId FOR UPDATE",
             new { studentId }, tx)
-            ?? throw AppException.NotFound("STUDENT_NOT_FOUND", "এই student পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("STUDENT_NOT_FOUND", "Student not found.");
 
         var branchId = req.BranchId ?? student.BranchId;
 
@@ -62,7 +62,7 @@ public class PaymentsService
         {
             if (existing.StudentId != studentId || existing.Amount != amount || existing.BranchId != branchId)
                 throw AppException.Conflict("IDEMPOTENCY_KEY_REUSED",
-                    "এই অনুরোধের নম্বর আগে অন্য একটা payment-এ ব্যবহার হয়ে গেছে। পাতাটি reload করে আবার চেষ্টা করুন।");
+                    "This request key was already used for a different payment. Reload the page and try again.");
 
             // একই অনুরোধ আবার এসেছে (double-click বা retry): আগের payment-ই ফেরত, নতুন কিছু তৈরি হয় না
             var paidNow = await conn.ExecuteScalarAsync<int>(
@@ -75,14 +75,14 @@ public class PaymentsService
             $"SELECT {StudentSql.PaidAmount("@studentId")}", new { studentId }, tx);
         var due = student.TotalPayable - paid;
         if (due <= 0)
-            throw AppException.Unprocessable("NO_DUE", "এই student-এর কোনো due নেই, তাই আর টাকা নেওয়া যাবে না।");
+            throw AppException.Unprocessable("NO_DUE", "This student has no due, so no more payment can be taken.");
         if (amount > due)
             throw AppException.Unprocessable("AMOUNT_EXCEEDS_DUE",
-                $"due-এর বেশি টাকা নেওয়া যাবে না। এখন due আছে {due} টাকা, আপনি {amount} টাকা দিয়েছেন।");
+                $"You cannot take more than the due. The current due is {due} BDT, but you entered {amount} BDT.");
 
         var branch = await conn.QuerySingleOrDefaultAsync<BranchRow>(
             "SELECT BranchNo, Name FROM tblBranch WHERE BranchId = @branchId", new { branchId }, tx)
-            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "এই branch পাওয়া যায়নি।");
+            ?? throw AppException.NotFound("BRANCH_NOT_FOUND", "Branch not found.");
 
         // ---- ৪. receipt নম্বর: counter বাড়ানো একই transaction-এ। rollback হলে নম্বরও ফেরত যায়, তাই gap হয় না ----
         int seq;
@@ -95,7 +95,7 @@ public class PaymentsService
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation)
         {
-            throw AppException.Unprocessable("RECEIPT_LIMIT", "এই branch-এর receipt নম্বর শেষ হয়ে গেছে (সর্বোচ্চ ৯৯,৯৯,৯৯৯টি)।");
+            throw AppException.Unprocessable("RECEIPT_LIMIT", "This branch has run out of receipt numbers (maximum 9,999,999).");
         }
         var receiptNo = (branch.BranchNo * 10_000_000L + seq).ToString("D10", CultureInfo.InvariantCulture);
 
@@ -111,7 +111,7 @@ public class PaymentsService
         {
             // অন্য student-এর জন্য একই key একই মুহূর্তে এসেছিল
             throw AppException.Conflict("IDEMPOTENCY_KEY_REUSED",
-                "এই অনুরোধের নম্বর আগে অন্য একটা payment-এ ব্যবহার হয়ে গেছে। পাতাটি reload করে আবার চেষ্টা করুন।");
+                "This request key was already used for a different payment. Reload the page and try again.");
         }
 
         var created = await conn.QuerySingleAsync<PaymentDto>(
@@ -146,7 +146,7 @@ public class PaymentsService
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         var s = raw.Trim();
-        const string badFormat = "টাকা নেওয়ার সময় বোঝা যায়নি। তারিখ ও সময় দুটোই দিন, যেমন 2026-12-10T14:30।";
+        const string badFormat = "The payment time could not be understood. Give both date and time, e.g. 2026-12-10T14:30.";
 
         DateTimeOffset parsed;
         // শুধু ISO 8601 (2026-12-10T14:30[:ss[.fff]][Z|+06:00])। সময়হীন তারিখ (দিনের কোন সময় ধরব?) আর 12/08/2026-এর মতো
@@ -169,7 +169,7 @@ public class PaymentsService
         if (parsed.Year < 2000)
             throw AppException.BadRequest("RECEIVED_AT_INVALID", badFormat);
         if (parsed > now)
-            throw AppException.BadRequest("RECEIVED_AT_FUTURE", "টাকা নেওয়ার সময় ভবিষ্যতের হতে পারবে না।");
+            throw AppException.BadRequest("RECEIVED_AT_FUTURE", "The payment time cannot be in the future.");
         return parsed;
     }
 }

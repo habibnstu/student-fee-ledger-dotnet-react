@@ -40,11 +40,11 @@ public class BranchesService
     {
         var name = req?.Name?.Trim();
         if (string.IsNullOrEmpty(name))
-            throw AppException.BadRequest("BRANCH_NAME_REQUIRED", "Branch-এর নাম লিখুন।");
+            throw AppException.BadRequest("BRANCH_NAME_REQUIRED", "Enter the branch name.");
         if (name.Length > 100)
-            throw AppException.BadRequest("BRANCH_NAME_TOO_LONG", "Branch-এর নাম ১০০ অক্ষরের বেশি হতে পারবে না।");
+            throw AppException.BadRequest("BRANCH_NAME_TOO_LONG", "The branch name cannot be longer than 100 characters.");
         if (req!.BranchNo is { } requested && (requested < 1 || requested > 999))
-            throw AppException.BadRequest("BRANCH_NO_INVALID", "Branch নম্বর ১ থেকে ৯৯৯-এর মধ্যে হতে হবে।");
+            throw AppException.BadRequest("BRANCH_NO_INVALID", "The branch number must be between 1 and 999.");
 
         await using var conn = await db.OpenConnectionAsync();
         await using var tx = await conn.BeginTransactionAsync();
@@ -61,7 +61,7 @@ public class BranchesService
                 branchNo = await conn.ExecuteScalarAsync<int>(
                     "SELECT COALESCE(MAX(BranchNo), 0) + 1 FROM tblBranch", transaction: tx);
                 if (branchNo > 999)
-                    throw AppException.Unprocessable("BRANCH_LIMIT", "সর্বোচ্চ ৯৯৯টি branch তৈরি করা যায়।");
+                    throw AppException.Unprocessable("BRANCH_LIMIT", "At most 999 branches can be created.");
             }
 
             var branch = await conn.QuerySingleAsync<BranchDto>(
@@ -80,8 +80,8 @@ public class BranchesService
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
             if (Is(ex, "UQ_tblBranch_BranchNo"))
-                throw AppException.Conflict("BRANCH_NO_EXISTS", "এই branch নম্বর আগেই অন্য branch-কে দেওয়া হয়েছে।");
-            throw AppException.Conflict("BRANCH_NAME_EXISTS", "এই নামে আগেই একটি branch আছে।");
+                throw AppException.Conflict("BRANCH_NO_EXISTS", "This branch number is already used by another branch.");
+            throw AppException.Conflict("BRANCH_NAME_EXISTS", "A branch with this name already exists.");
         }
     }
 
