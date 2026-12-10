@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Npgsql;
 
 namespace FeeLedger.Api.Infrastructure;
 
@@ -9,6 +10,9 @@ public class ErrorHandlingMiddleware
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    // 53300 too_many_connections, 55P03 lock_not_available, 40P01 deadlock_detected, 40001 serialization_failure
+    private static readonly HashSet<string> BusySqlStates = new() { "53300", "55P03", "40P01", "40001" };
 
     private readonly RequestDelegate _next;
     private readonly ILogger<ErrorHandlingMiddleware> _logger;
@@ -48,6 +52,18 @@ public class ErrorHandlingMiddleware
         {
             _logger.LogWarning(ex, "ভুল request");
             await Write(context, 400, new ErrorBody("INVALID_REQUEST", "পাঠানো তথ্য ঠিক নয়। ঘর পূরণ ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।"));
+        }
+        catch (PostgresException ex) when (BusySqlStates.Contains(ex.SqlState))
+        {
+            // too many clients, lock অপেক্ষার সময় শেষ, deadlock/serialization — কাজ হয়নি, আবার চেষ্টা করলে হবে
+            _logger.LogWarning("Database ব্যস্ত ({SqlState}): {Message}", ex.SqlState, ex.Message);
+            await Write(context, 503, new ErrorBody("SERVER_BUSY", "সার্ভার এখন ব্যস্ত। আপনার কাজটি হয়নি, একটু পরে আবার চেষ্টা করুন।"));
+        }
+        catch (NpgsqlException ex) when (ex is not PostgresException)
+        {
+            // connection pool ভরা, বা database-এ পৌঁছানো যাচ্ছে না
+            _logger.LogError(ex, "Database-এ যুক্ত হওয়া যায়নি");
+            await Write(context, 503, new ErrorBody("DB_UNAVAILABLE", "সার্ভার এখন ব্যস্ত বা database-এর সাথে যোগাযোগ করা যাচ্ছে না। আপনার কাজটি হয়নি, একটু পরে আবার চেষ্টা করুন।"));
         }
         catch (JsonException ex)
         {
