@@ -17,8 +17,8 @@ Copilot বা অন্য কোনো AI tool ব্যবহার করি
 
 - **নিয়ম ও কাঠামো ঠিক করা:** stack, folder, table ও column-এর নাম (database design), ব্যবসার নিয়ম (discount rounding, receipt নম্বর, lock-এর ক্রম, reverse, বাংলাদেশের দিন) এবং feature-এর ক্রম আমি ঠিক করেছি এবং ChatGPT-র সাহায্যে `CLAUDE.md`-তে গুছিয়ে লিখেছি। Claude Code সেই নিয়ম মেনে কাজ করেছে।
 - **পরিবেশ তৈরি:** WSL2 ও Docker Desktop আমি নিজে install করেছি এবং চালু রেখেছি।
-- **Backend-এর কাঠামো:** API-র architecture structure আমি design করেছি।
-- **কাজ ভাগ করা:** প্রথমে backend আর frontend-এর খালি project, তারপর backend-কে database-এর সাথে জোড়া (Docker), তারপর frontend-কে API-র সাথে। হোম পাতায় server-এর health check দিয়ে শুরু। এরপর একটা একটা করে feature।
+- **Backend-এর কাঠামো:** Visual Studio থেকে ASP.NET Core Web API project নিয়ে API-র architecture structure (Controllers, BusinessLayer, Models) আমি design করেছি।
+- **কাজ ভাগ করা:** প্রথমে backend আর frontend-এর খালি project (frontend-এ React) আমি নিজে তৈরি করেছি, তারপর backend-কে database-এর সাথে জোড়া (Docker), তারপর frontend-কে API-র সাথে। হোম পাতায় server-এর health check দিয়ে শুরু। এরপর একটা একটা করে feature।
 - **প্রতিটা feature নিজে পরীক্ষা:** feature শেষ হলে আমি নিজে data দিয়ে চালিয়ে দেখেছি। ঠিক থাকলে তবেই "next" বলে পরের feature-এ গেছি।
 - **Git ও জমা:** commit-এর নিয়ম আমি ঠিক করেছি, আর push সবসময় আমি নিজে করি। AI কখনো push করেনি।
 
@@ -52,7 +52,7 @@ Due-র বেশি টাকা দিলে due ০ হয়ে form সর�
 ঠিক করা: শুধু ISO 8601 গ্রহণ।
 
 **৬. দুর্বল UI test।**
-প্রথম UI error-test পুরো পাতায় বাংলা খুঁজত। মেনুতেই বাংলা, তাই error না দেখালেও test পাস হয়ে যেত।
+প্রথম UI error-test পুরো পাতায় error-এর শব্দ খুঁজত (তখন UI বাংলায় ছিল)। মেনুতেও একই ভাষার লেখা থাকায় error না দেখালেও test পাস হয়ে যেত।
 ধরা পড়ে: প্রথমবারেই ৪১টা check পাস হওয়ায় সন্দেহ হলো। তারপর শুধু মূল অংশে নির্দিষ্ট error-বার্তা খুঁজে আবার চালানো হয়।
 ফল: এতে `/report`-এর আসল ত্রুটি ধরা পড়ে (server বন্ধ হলে আসল সমস্যার বদলে "branch বাছুন" দেখাত)। সেটা ঠিক করা হয়েছে।
 
