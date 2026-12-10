@@ -15,13 +15,12 @@ Copilot বা অন্য কোনো AI tool ব্যবহার করি
 
 ## আমি নিজে যা করেছি
 
-- **নিয়ম ও কাঠামো ঠিক করা:** stack, folder, table ও column-এর নাম রাখার নিয়ম, ব্যবসার নিয়ম (discount rounding, receipt নম্বর, lock-এর ক্রম, reverse, বাংলাদেশের দিন) এবং feature-এর ক্রম আমি ঠিক করেছি এবং ChatGPT-র সাহায্যে `CLAUDE.md`-তে গুছিয়ে লিখেছি। Claude Code সেই নিয়ম মেনে কাজ করেছে।
+- **নিয়ম ও কাঠামো ঠিক করা:** stack, folder, table ও column-এর নাম (database design), ব্যবসার নিয়ম (discount rounding, receipt নম্বর, lock-এর ক্রম, reverse, বাংলাদেশের দিন) এবং feature-এর ক্রম আমি ঠিক করেছি এবং ChatGPT-র সাহায্যে `CLAUDE.md`-তে গুছিয়ে লিখেছি। Claude Code সেই নিয়ম মেনে কাজ করেছে।
 - **পরিবেশ তৈরি:** WSL2 ও Docker Desktop আমি নিজে install করেছি এবং চালু রেখেছি।
-- **Backend-এর কাঠামো:** Controller, BusinessLayer, Models এই তিন স্তরে সাজাতে আমি নির্দেশ দিয়েছি। ASP.NET Core Web API-র এই স্তর-কাঠামো আমি design করেছি।
-- **কাজ ভাগ করা:** প্রথমে backend আর frontend-এর খালি project, তারপর backend-কে database-এর সাথে জোড়া, তারপর frontend-কে API-র সাথে। হোম পাতায় server-এর health check দিয়ে শুরু। এরপর একটা একটা করে feature।
+- **Backend-এর কাঠামো:** API-র architecture structure আমি design করেছি।
+- **কাজ ভাগ করা:** প্রথমে backend আর frontend-এর খালি project, তারপর backend-কে database-এর সাথে জোড়া (Docker), তারপর frontend-কে API-র সাথে। হোম পাতায় server-এর health check দিয়ে শুরু। এরপর একটা একটা করে feature।
 - **প্রতিটা feature নিজে পরীক্ষা:** feature শেষ হলে আমি নিজে data দিয়ে চালিয়ে দেখেছি। ঠিক থাকলে তবেই "next" বলে পরের feature-এ গেছি।
 - **Git ও জমা:** commit-এর নিয়ম আমি ঠিক করেছি, আর push সবসময় আমি নিজে করি। AI কখনো push করেনি।
-
 
 ## AI যেখানে ভুল করেছিল
 
@@ -42,28 +41,22 @@ Form-এ দ্রুত দুইবার চাপলে `useSubmit` lock থ
 ধরা পড়ে: headless Chrome UI test।
 ঠিক করা: `preventDefault` আগে, তারপর lock-এর পরীক্ষা।
 
-**৪. Connection pool-এর সীমা ছিল না।**
-২০০ parallel payment চালালে ১৩টা request 500 পায় (`53300 too many clients`)।
-ধরা পড়ে: ২০০ parallel test।
-ঠিক করা: pool সর্বোচ্চ ৩০, lock timeout, আর ব্যস্ত অবস্থায় 500-এর বদলে 503 ও বাংলা বার্তা।
-
-**৫. 422-এ error বার্তা উধাও হতো।**
+**৪. 422-এ error বার্তা উধাও হতো।**
 Due-র বেশি টাকা দিলে due ০ হয়ে form সরে যেত, সাথে error বার্তাও।
 ধরা পড়ে: UI test।
 ঠিক করা: বার্তা form-এর বাইরে রাখা।
 
-**৬. অস্পষ্ট তারিখে ভুল দিনে payment।**
+**৫. অস্পষ্ট তারিখে ভুল দিনে payment।**
 `receivedAt` হিসেবে `12/08/2026 10:00` নিঃশব্দে ৮ ডিসেম্বর ধরে payment বসিয়ে দিত (মাস/দিন অস্পষ্ট)।
 ধরা পড়ে: integration test লেখার সময়।
 ঠিক করা: শুধু ISO 8601 গ্রহণ।
 
-**৭. দুর্বল UI test।**
+**৬. দুর্বল UI test।**
 প্রথম UI error-test পুরো পাতায় বাংলা খুঁজত। মেনুতেই বাংলা, তাই error না দেখালেও test পাস হয়ে যেত।
 ধরা পড়ে: প্রথমবারেই ৪১টা check পাস হওয়ায় সন্দেহ হলো। তারপর শুধু মূল অংশে নির্দিষ্ট error-বার্তা খুঁজে আবার চালানো হয়।
 ফল: এতে `/report`-এর আসল ত্রুটি ধরা পড়ে (server বন্ধ হলে আসল সমস্যার বদলে "branch বাছুন" দেখাত)। সেটা ঠিক করা হয়েছে।
 
-**৮. k6 script-এ `Intl`।**
+**৭. k6 script-এ `Intl`।**
 k6-তে `Intl` নেই, তাই collection অনুরোধ আসলে চলছিলই না। ফলে প্রথম load-test সংখ্যা বেশি ভালো দেখাত।
 ধরা পড়ে: Debug থেকে Release-এ গিয়ে সংখ্যা কমে যাওয়ায় সন্দেহ হলো।
 ঠিক করা: বাংলাদেশের তারিখ হাতে হিসাব (UTC+৬)।
-
