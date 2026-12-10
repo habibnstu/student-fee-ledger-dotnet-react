@@ -10,7 +10,7 @@ function dhakaToday() {
 }
 
 export default function Report() {
-  const { selected: branch } = useBranch();
+  const { selected: branch, error: branchError, loading: branchLoading, reload: reloadBranches } = useBranch();
   const [date, setDate] = useState(dhakaToday);
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
@@ -77,7 +77,17 @@ export default function Report() {
         </div>
       )}
 
-      {!branch && !error && (
+      {/* branch তালিকাই না এলে (server বন্ধ) আসল সমস্যা বলি; "branch বাছুন" বললে বিভ্রান্তি হয় */}
+      {!branch && branchError && (
+        <div className="card" role="alert">
+          <p className="err">{branchError}</p>
+          <button type="button" onClick={reloadBranches}>
+            আবার চেষ্টা করুন
+          </button>
+        </div>
+      )}
+
+      {!branch && !branchError && !branchLoading && !error && (
         <div className="card">
           <p>
             কোনো branch বাছা হয়নি। <Link to="/setup">Setup</Link>-এ branch তৈরি করে উপরের dropdown থেকে বাছুন।
