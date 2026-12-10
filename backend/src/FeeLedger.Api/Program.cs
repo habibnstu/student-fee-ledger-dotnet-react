@@ -2,6 +2,7 @@ using Dapper;
 using FeeLedger.Api.Features.Branches;
 using FeeLedger.Api.Features.Payments;
 using FeeLedger.Api.Features.Programs;
+using FeeLedger.Api.Features.Reports;
 using FeeLedger.Api.Features.Students;
 using FeeLedger.Api.Infrastructure;
 using Npgsql;
@@ -71,6 +72,7 @@ app.MapProgramEndpoints();
 app.MapStudentEndpoints();
 app.MapPaymentEndpoints();
 app.MapReversalEndpoints();
+app.MapCollectionEndpoints();
 
 app.Run();
 
