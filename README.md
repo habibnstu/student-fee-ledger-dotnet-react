@@ -2,12 +2,11 @@
 
 একটা প্রশিক্ষণ প্রতিষ্ঠানের student-এর **fee, payment, reverse, দৈনিক collection ও due-র হিসাব**। Login নেই; উপরের dropdown থেকে branch বেছে নিলে টাকা সেই branch-এর নামে নেওয়া হয়।
 
-| | |
-|---|---|
-| **Backend** | .NET 8 Minimal API · Dapper · Npgsql · DbUp (migration) |
-| **Database** | PostgreSQL 16 |
-| **Cache** | Redis 7 (শুধু branch ও program তালিকা; ডাউন হলেও app চলে) |
-| **Frontend** | React 18 · Vite · react-router-dom · plain JSX |
+**Stack**
+- **Backend:** .NET 8 Minimal API, Dapper, Npgsql, DbUp (migration)
+- **Database:** PostgreSQL 16
+- **Cache:** Redis 7 (শুধু branch ও program তালিকা; ডাউন হলেও app চলে)
+- **Frontend:** React 18, Vite, react-router-dom, plain JSX
 
 ## সূচি
 - [মূল বৈশিষ্ট্য](#মূল-বৈশিষ্ট্য)
@@ -36,11 +35,9 @@
 
 ### যা দরকার
 
-| টুল | কেন |
-|---|---|
-| Docker (Desktop বা Engine) + `docker compose` | Postgres ও Redis চালাতে |
-| .NET SDK 8 বা তার নতুন (target `net8.0`) | backend ও test |
-| Node.js 18+ (npm) | frontend |
+- **Docker** (Desktop বা Engine) ও `docker compose`: Postgres ও Redis চালাতে
+- **.NET SDK 8** বা তার নতুন (target `net8.0`): backend ও test
+- **Node.js 18+** (npm): frontend
 
 ### চালানোর ধাপ
 
@@ -89,14 +86,12 @@ dotnet test tests/FeeLedger.Tests
 
 যা পরীক্ষা হয়:
 
-| বিষয় | কী দেখা হয় |
-|---|---|
-| হিসাব | discount rounding (৮৭.৫ → ৮৮ সহ), course-wise ভাগের যোগফল, fee snapshot |
-| নিয়ম | due-র বেশি → 422, দ্বিতীয় reverse → 409, ভবিষ্যতের `receivedAt` → 400 |
-| Receipt | প্রতি branch-এ gap ও duplicate নেই, ব্যর্থ payment-এও না |
-| সময় | বাংলাদেশ দিনের সীমানা (`23:59:59+06:00` / `00:00:00+06:00`) |
-| Concurrency | **২০০ parallel payment**, একই Idempotency-Key-তে ২০০ অনুরোধে ১টা payment, payment ও reverse মিশিয়ে চালালে deadlock নেই |
-| সহনশীলতা | Redis ডাউন, DB trigger (payment মোছা/বদলানো যায় না) |
+- **হিসাব:** discount rounding (৮৭.৫ → ৮৮ সহ), course-wise ভাগের যোগফল, fee snapshot।
+- **নিয়ম:** due-র বেশি → 422, দ্বিতীয় reverse → 409, ভবিষ্যতের `receivedAt` → 400।
+- **Receipt:** প্রতি branch-এ gap ও duplicate নেই, ব্যর্থ payment-এও না।
+- **সময়:** বাংলাদেশ দিনের সীমানা (`23:59:59+06:00` / `00:00:00+06:00`)।
+- **Concurrency:** **২০০ parallel payment**, একই Idempotency-Key-তে ২০০ অনুরোধে ১টা payment, payment ও reverse মিশিয়ে চালালে deadlock নেই।
+- **সহনশীলতা:** Redis ডাউন, DB trigger (payment মোছা/বদলানো যায় না)।
 
 Postgres-এর admin connection অন্য হলে:
 `TEST_POSTGRES_ADMIN="Host=...;Port=...;Database=postgres;Username=...;Password=..."`
@@ -139,15 +134,20 @@ docker exec -i feeledger-postgres psql -U postgres -d feeledger < loadtest/verif
 
 **মেশিন:** Intel i7-6600U, ২ core / ৪ thread, laptop। k6, backend (Release) ও Postgres/Redis (Docker) **সব একই মেশিনে**, তাই সংখ্যাগুলো সাধারণ server-এর চেয়ে বেশ ধীর। এগুলো আপেক্ষিক তুলনার জন্য, পরম ক্ষমতার দাবি নয়।
 
-| | শুধু payment (`MIX=writes`) | মিশ্র |
-|---|---|---|
-| তৈরি হওয়া payment | ৮,২৮৬ (**১০৭/সেকেন্ড**) | ৬,১১৫ (৭৯/সেকেন্ড) |
-| ব্যর্থ বা অপ্রত্যাশিত status | **০** | **০** |
-| payment latency (গড় / p95 / সর্বোচ্চ) | ৩১২ms / ৮৬৫ms / ২.৫s | ৩৬০ms / ১.০৮s / ৩.৮s |
-| collection report p95 | — | ৪২১ms |
-| due report p95 | — | ৩৩২ms |
-| student তালিকা / details p95 | — | ২৪৩ms / ২৪৬ms |
-| একই key-তে retry (নতুন payment হয়নি) | ৬৭৯ | ৪৫৩ |
+**শুধু payment (`MIX=writes`)**
+- তৈরি হওয়া payment: ৮,২৮৬ (**১০৭/সেকেন্ড**)
+- ব্যর্থ বা অপ্রত্যাশিত status: **০**
+- payment latency (গড় / p95 / সর্বোচ্চ): ৩১২ms / ৮৬৫ms / ২.৫s
+- একই key-তে retry (নতুন payment হয়নি): ৬৭৯
+
+**মিশ্র**
+- তৈরি হওয়া payment: ৬,১১৫ (৭৯/সেকেন্ড)
+- ব্যর্থ বা অপ্রত্যাশিত status: **০**
+- payment latency (গড় / p95 / সর্বোচ্চ): ৩৬০ms / ১.০৮s / ৩.৮s
+- collection report p95: ৪২১ms
+- due report p95: ৩৩২ms
+- student তালিকা / details p95: ২৪৩ms / ২৪৬ms
+- একই key-তে retry (নতুন payment হয়নি): ৪৫৩
 
 **Run-এর পর `verify.sql`:** দুই ক্ষেত্রেই প্রতি branch-এ receipt ১..N gap ও duplicate ছাড়া এবং counter-এর সাথে মেলে; কোনো student due-র বেশি দেয়নি; payment সংখ্যা = আলাদা Idempotency-Key সংখ্যা (retry-তে কিছু দুইবার বসেনি)।
 
@@ -159,15 +159,13 @@ docker exec -i feeledger-postgres psql -U postgres -d feeledger < loadtest/verif
 
 `.env.example` দেখুন। ডিফল্ট মান docker-compose-এর সাথে মিলে, তাই সাধারণ চালানোয় কিছু দিতে হয় না।
 
-| নাম | কাজ | ডিফল্ট |
-|---|---|---|
-| `ConnectionStrings__Postgres` | PostgreSQL connection | `Host=localhost;Port=5433;Database=feeledger;Username=postgres;Password=postgres` |
-| `Redis__ConnectionString` | Redis connection (খালি বা ডাউন হলেও app চলে) | `localhost:6379,abortConnect=false` |
-| `Cors__Origins` | frontend-এর origin (কমা দিয়ে আলাদা) | `http://localhost:5173` |
-| `ASPNETCORE_URLS` | backend-এর address | `http://localhost:8080` |
-| `VITE_API_URL` | frontend থেকে backend-এর URL | `http://localhost:8080` |
-| `TEST_POSTGRES_ADMIN` | integration test-এর admin connection | docker-compose-এর ডিফল্ট |
-| `CHROME_PATH`, `APP_URL`, `API_URL` | UI test | ডিফল্ট Chrome ও localhost |
+- **`ConnectionStrings__Postgres`:** PostgreSQL connection। ডিফল্ট `Host=localhost;Port=5433;Database=feeledger;Username=postgres;Password=postgres`
+- **`Redis__ConnectionString`:** Redis connection (খালি বা ডাউন হলেও app চলে)। ডিফল্ট `localhost:6379,abortConnect=false`
+- **`Cors__Origins`:** frontend-এর origin (কমা দিয়ে আলাদা)। ডিফল্ট `http://localhost:5173`
+- **`ASPNETCORE_URLS`:** backend-এর address। ডিফল্ট `http://localhost:8080`
+- **`VITE_API_URL`:** frontend থেকে backend-এর URL। ডিফল্ট `http://localhost:8080`
+- **`TEST_POSTGRES_ADMIN`:** integration test-এর admin connection। ডিফল্ট docker-compose-এর মান
+- **`CHROME_PATH`, `APP_URL`, `API_URL`:** UI test। ডিফল্ট Chrome ও localhost
 
 Connection string-এ `Maximum Pool Size=…` না দিলে প্রতি instance-এ ৩০। একাধিক instance চালালে (instance সংখ্যা × pool) Postgres-এর `max_connections`-এর (ডিফল্ট ১০০) নিচে রাখুন। Migration একসাথে অনেক instance উঠলেও একটাই চালায় (advisory lock)।
 
@@ -175,19 +173,17 @@ Connection string-এ `Maximum Pool Size=…` না দিলে প্রত�
 
 Swagger: <http://localhost:8080/swagger>
 
-| Method ও path | কাজ |
-|---|---|
-| `POST /branches`, `GET /branches` | branch তৈরি (receipt counter সহ), তালিকা |
-| `POST /programs`, `GET /programs` | program ও course তৈরি, তালিকা |
-| `PATCH /courses/{courseId}` | course-এর fee বদল (পুরনো student অপরিবর্তিত) |
-| `POST /students` | ভর্তি: `name, mobile, branchId, programId, courseIds[], discountPercent` |
-| `GET /students?q=&limit=&offset=` | নাম/মোবাইল খোঁজা, due সহ |
-| `GET /students/{studentId}` | details: course-wise হিসাব, payment তালিকা (reverse সহ) |
-| `POST /students/{studentId}/payments` | টাকা নেওয়া। header **`Idempotency-Key` বাধ্যতামূলক**; body `amount`, ঐচ্ছিক `receivedAt` (ISO 8601, ভবিষ্যতের নয়), `branchId` |
-| `POST /payments/{paymentId}/reversal` | body `reason` (বাধ্যতামূলক); একবারই |
-| `GET /branches/{branchId}/collections?date=YYYY-MM-DD` | বাংলাদেশের দিনের payment ও reverse, নিট |
-| `GET /branches/{branchId}/dues` | (বোনাস) program অনুযায়ী due report |
-| `GET /health` | server ও database-এর অবস্থা |
+- **`POST /branches`, `GET /branches`:** branch তৈরি (receipt counter সহ), তালিকা।
+- **`POST /programs`, `GET /programs`:** program ও course তৈরি, তালিকা।
+- **`PATCH /courses/{courseId}`:** course-এর fee বদল (পুরনো student অপরিবর্তিত)।
+- **`POST /students`:** ভর্তি। body: `name, mobile, branchId, programId, courseIds[], discountPercent`।
+- **`GET /students?q=&limit=&offset=`:** নাম/মোবাইল খোঁজা, due সহ।
+- **`GET /students/{studentId}`:** details: course-wise হিসাব, payment তালিকা (reverse সহ)।
+- **`POST /students/{studentId}/payments`:** টাকা নেওয়া। header **`Idempotency-Key` বাধ্যতামূলক**; body `amount`, ঐচ্ছিক `receivedAt` (ISO 8601, ভবিষ্যতের নয়), `branchId`।
+- **`POST /payments/{paymentId}/reversal`:** body `reason` (বাধ্যতামূলক); একবারই।
+- **`GET /branches/{branchId}/collections?date=YYYY-MM-DD`:** বাংলাদেশের দিনের payment ও reverse, নিট।
+- **`GET /branches/{branchId}/dues`:** (বোনাস) program অনুযায়ী due report।
+- **`GET /health`:** server ও database-এর অবস্থা।
 
 ### Error-এর আকার
 
@@ -197,13 +193,11 @@ Swagger: <http://localhost:8080/swagger>
 { "code": "ALREADY_REVERSED", "message": "বাংলায় বোঝার মতো বার্তা" }
 ```
 
-| Status | কখন |
-|---|---|
-| `400` | ভুল input (খালি নাম, ভুল তারিখ, ভবিষ্যতের `receivedAt`, `Idempotency-Key` নেই) |
-| `404` | branch, student বা payment পাওয়া যায়নি |
-| `409` | দ্বিতীয়বার reverse; নাম আগে থেকে আছে; একই key-তে ভিন্ন তথ্য |
-| `422` | টাকা due-এর বেশি |
-| `503` | database নেই বা অতি ব্যস্ত (আবার চেষ্টা করলে হয়) |
+- **`400`:** ভুল input (খালি নাম, ভুল তারিখ, ভবিষ্যতের `receivedAt`, `Idempotency-Key` নেই)।
+- **`404`:** branch, student বা payment পাওয়া যায়নি।
+- **`409`:** দ্বিতীয়বার reverse; নাম আগে থেকে আছে; একই key-তে ভিন্ন তথ্য।
+- **`422`:** টাকা due-এর বেশি।
+- **`503`:** database নেই বা অতি ব্যস্ত (আবার চেষ্টা করলে হয়)।
 
 ### উদাহরণ: টাকা নেওয়া
 
@@ -220,16 +214,14 @@ curl -X POST http://localhost:8080/students/<studentId>/payments \
 
 বিস্তারিত ও যুক্তি [DECISIONS.md](DECISIONS.md)-এ। সংক্ষেপে:
 
-| বিষয় | কীভাবে |
-|---|---|
-| Receipt-এ gap নেই | Branch-এর counter row `UPDATE … RETURNING` দিয়ে বাড়ে, payment-এর **একই transaction-এ**। PostgreSQL SEQUENCE নয়, কারণ rollback-এ gap হয় |
-| একসাথে অনেক cashier | Student row `FOR UPDATE` লক করে due আবার গোনা হয়, তাই due-র বেশি টাকা কখনো ঢোকে না |
-| Deadlock নেই | লকের ক্রম সবখানে এক: আগে student row, তারপর branch counter |
-| Double-click ও retry | UI-তে `useSubmit` (ref lock) + `Idempotency-Key` header + DB `UNIQUE` |
-| Payment বদলানো যায় না | DB trigger `UPDATE`/`DELETE` আটকায়; ভুল হলে reverse (`UNIQUE(PaymentId)`) |
-| Due আলাদা জমা নেই | প্রতিবার `TotalPayable − (reverse না হওয়া payment-এর যোগফল)` |
-| বাংলাদেশের দিন | `[00:00, পরের দিন 00:00)` UTC+6, C#-এ স্থির; server-এর timezone কোথাও ধরা হয়নি |
-| Cache | শুধু branch ও program তালিকা; টাকার কোনো হিসাব cache হয় না |
+- **Receipt-এ gap নেই:** Branch-এর counter row `UPDATE … RETURNING` দিয়ে বাড়ে, payment-এর **একই transaction-এ**। PostgreSQL SEQUENCE নয়, কারণ rollback-এ gap হয়।
+- **একসাথে অনেক cashier:** Student row `FOR UPDATE` লক করে due আবার গোনা হয়, তাই due-র বেশি টাকা কখনো ঢোকে না।
+- **Deadlock নেই:** লকের ক্রম সবখানে এক: আগে student row, তারপর branch counter।
+- **Double-click ও retry:** UI-তে `useSubmit` (ref lock) + `Idempotency-Key` header + DB `UNIQUE`।
+- **Payment বদলানো যায় না:** DB trigger `UPDATE`/`DELETE` আটকায়; ভুল হলে reverse (`UNIQUE(PaymentId)`)।
+- **Due আলাদা জমা নেই:** প্রতিবার `TotalPayable − (reverse না হওয়া payment-এর যোগফল)`।
+- **বাংলাদেশের দিন:** `[00:00, পরের দিন 00:00)` UTC+6, C#-এ স্থির; server-এর timezone কোথাও ধরা হয়নি।
+- **Cache:** শুধু branch ও program তালিকা; টাকার কোনো হিসাব cache হয় না।
 
 ## Folder কাঠামো
 
@@ -247,12 +239,10 @@ Migration ফাইল `001`–`006`: branch, program/course, student, payment, 
 
 ## সমস্যা হলে
 
-| লক্ষণ | কারণ ও সমাধান |
-|---|---|
-| backend চালু হয় না, `Failed to connect to 127.0.0.1:5433` | Docker চালু নেই বা container ওঠেনি। `docker compose up -d` দিন, `docker ps` দিয়ে দেখুন |
-| `5433` বা `6379` port দখল | অন্য কিছু ওই port ব্যবহার করছে। `docker-compose.yml`-এর port বদলান এবং `ConnectionStrings__Postgres` / `Redis__ConnectionString` মেলান |
-| frontend-এ "সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না" | backend চালু নেই বা `VITE_API_URL` ভুল |
-| browser-এ CORS error | frontend অন্য port-এ চললে `Cors__Origins`-এ সেই origin দিন |
-| `dotnet test` সংযোগ পায় না | `docker compose up -d` দিন; Postgres-এর admin connection আলাদা হলে `TEST_POSTGRES_ADMIN` দিন |
-| `npm run e2e` Chrome পায় না | `CHROME_PATH` দিন |
-| সব data মুছে নতুন করে শুরু | `docker compose down -v`, তারপর আবার `docker compose up -d` |
+- **backend চালু হয় না, `Failed to connect to 127.0.0.1:5433`:** Docker চালু নেই বা container ওঠেনি। `docker compose up -d` দিন, `docker ps` দিয়ে দেখুন।
+- **`5433` বা `6379` port দখল:** অন্য কিছু ওই port ব্যবহার করছে। `docker-compose.yml`-এর port বদলান এবং `ConnectionStrings__Postgres` / `Redis__ConnectionString` মেলান।
+- **frontend-এ "সার্ভারের সাথে যোগাযোগ করা যাচ্ছে না":** backend চালু নেই বা `VITE_API_URL` ভুল।
+- **browser-এ CORS error:** frontend অন্য port-এ চললে `Cors__Origins`-এ সেই origin দিন।
+- **`dotnet test` সংযোগ পায় না:** `docker compose up -d` দিন; Postgres-এর admin connection আলাদা হলে `TEST_POSTGRES_ADMIN` দিন।
+- **`npm run e2e` Chrome পায় না:** `CHROME_PATH` দিন।
+- **সব data মুছে নতুন করে শুরু:** `docker compose down -v`, তারপর আবার `docker compose up -d`।
