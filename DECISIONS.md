@@ -67,3 +67,10 @@
 - **Payment গোনে `ReceivedAt`-এর দিনে, reversal `ReversedAt`-এর দিনে, মূল payment-এর branch-এ** (student-এর ভর্তির branch নয়)। reverse করলে পুরনো দিনের report বদলায় না, বরং reverse-এর দিনে নিট কমে (এমনকি ঋণাত্মক হতে পারে)। `ReversedAt` server-এর ঘড়ির, তাই পিছনের তারিখে reverse বসানো যায় না।
 - **একই REPEATABLE READ snapshot-এ যোগফল ও তালিকা,** যাতে সংখ্যা ও সারি মেলে। যোগফল SQL aggregate থেকে; তালিকা সর্বোচ্চ ১০০০টি (বেশি হলে `listsTruncated` ও UI-তে সতর্কতা), যাতে ব্যস্ত দিনে response বিশাল না হয়।
 - **Index দুটো (`006`):** `tblPayment(BranchId, ReceivedAt)` ও `tblPaymentReversal(ReversedAt)`। নতুন table নেই। ভবিষ্যতের দিন চাইলে error নয়, শূন্য report।
+
+## F8 শক্ত করা
+- **Integration test আসল Postgres-এ (mock নয়),** আলাদা `feeledger_test` database-এ (প্রতি run-এ নতুন করে তৈরি)। lock, trigger, UNIQUE, isolation — এগুলোই এই app-এর আসল নিরাপত্তা, mock করলে কিছুই প্রমাণ হয় না। তাই test চালাতে `docker compose up -d` লাগে। Redis বন্ধ থাকলেও test চলে।
+- **Test কি সত্যিই বাগ ধরে, যাচাই করেছি:** payment-এর `FOR UPDATE` সরিয়ে দিলে ৩টা concurrency test ব্যর্থ হয় (due-র বেশি টাকা, একই key-তে একাধিক payment, মিশ্র দৌড়ের হিসাব)। lock ফিরিয়ে আবার সবুজ।
+- **পরীক্ষা থেকে পাওয়া ত্রুটি, ঠিক করা হয়েছে:** `receivedAt` হিসেবে `12/08/2026 10:00` নিঃশব্দে ৮ ডিসেম্বর (মাস/দিন ধরে) payment বসিয়ে দিচ্ছিল। এখন শুধু ISO 8601 (`2026-12-10T14:30[:ss][Z|+06:00]`); সময়হীন তারিখ বা অস্পষ্ট রূপ 400। UI আগেও ISO-ই পাঠাত।
+- **Error-case UI পরীক্ষা `frontend/e2e/error-cases.mjs`** (puppeteer-core, Chrome লাগে): server বন্ধ (৬টা পাতা), ভুল input, due-এর বেশি (পুরনো পাতা), অচেনা path/student, ভাঙা server-উত্তর (HTML 500, ভাঙা JSON, `{}`, খালি 502)। প্রথম খসড়া পুরো পাতায় বাংলা খুঁজত, কিন্তু মেনুতেই বাংলা, তাই error না দেখালেও পাস হতো। এখন শুধু মূল অংশে নির্দিষ্ট error-বার্তা খোঁজে; এতে `/report`-এর একটা ত্রুটি ধরা পড়ে (server বন্ধ হলে "branch বাছুন" দেখাত, আসল সমস্যা নয়) এবং ঠিক করা হয়েছে।
+- **যা এখনো স্বয়ংক্রিয় নয়:** একাধিক app instance একসাথে চালানো (advisory lock ও row lock তত্ত্বে ঠিক, কিন্তু দুই process চালিয়ে test করিনি), আর server-এর timezone বদলে চালানো (কোডে server-local সময় কোথাও নেই, তাই test-এ বদলাইনি)।
