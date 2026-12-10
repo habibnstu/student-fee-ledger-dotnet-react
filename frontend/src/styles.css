@@ -77,3 +77,4 @@ button.secondary { background: #e3e8ee; color: #1f2933; }
 .toast-close { background: transparent; padding: 0 .25rem; font-size: 1.25rem; line-height: 1; }
 
 .boundary { max-width: 520px; margin: 4rem auto; padding: 1.5rem; background: #fff; border-radius: 8px; text-align: center; }
+.section-gap { margin-top: 1.5rem; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api.js';
+import PaymentSection from '../components/PaymentSection.jsx';
 import { formatDateTime, formatNumber, formatTaka } from '../lib/format.js';
 
 export default function StudentDetails() {
@@ -30,6 +31,9 @@ export default function StudentDetails() {
       });
     return () => controller.abort();
   }, [studentId, reloadKey]);
+
+  // payment-এর পর পুনরায় আনা: ঘুরন্ত ছাড়াই, আর ব্যর্থ হলে পুরনো অঙ্কের উপর লাল বার্তা
+  const refresh = () => setReloadKey((k) => k + 1);
 
   if (loading && !student) return <p>আনা হচ্ছে…</p>;
 
@@ -63,6 +67,14 @@ export default function StudentDetails() {
       <p>
         <Link to="/students">← Student তালিকা</Link>
       </p>
+      {error && (
+        <p className="err" role="alert">
+          সর্বশেষ অবস্থা আনা যায়নি: {error} নিচের অঙ্ক পুরনো হতে পারে।{' '}
+          <button type="button" className="link-btn" onClick={refresh}>
+            আবার চেষ্টা করুন
+          </button>
+        </p>
+      )}
       <h1>{s.name}</h1>
       <p className="muted">
         মোবাইল {s.mobile} · {s.programName} · {s.branchName} branch-এ ভর্তি · ভর্তির সময় {formatDateTime(s.createdAt)}
@@ -116,10 +128,7 @@ export default function StudentDetails() {
         </table>
       </div>
 
-      <div className="card">
-        <h2>Payment ও reversal</h2>
-        {s.payments.length === 0 ? <p className="muted">এখনো কোনো payment নেই।</p> : null}
-      </div>
+      <PaymentSection student={s} onChanged={refresh} />
     </section>
   );
 }
