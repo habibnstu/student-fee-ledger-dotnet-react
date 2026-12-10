@@ -164,6 +164,8 @@ public static class PaymentEndpoints
     /// receivedAt পার্স করে। +06:00 বা Z থাকলে সেটাই; কিছু না থাকলে বাংলাদেশ সময় (server-এর timezone নয়)।
     /// ভবিষ্যতের হলে বা ভুল হলে 400। খালি হলে null (মানে "এখনই")।
     /// </summary>
+    private static readonly Regex IsoDateTime = new(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?(Z|[+-]\d{2}:\d{2})?$", RegexOptions.Compiled);
+
     public static DateTimeOffset? ParseReceivedAt(string? raw, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
@@ -171,8 +173,9 @@ public static class PaymentEndpoints
         const string badFormat = "টাকা নেওয়ার সময় বোঝা যায়নি। তারিখ ও সময় দুটোই দিন, যেমন 2026-12-10T14:30।";
 
         DateTimeOffset parsed;
-        // শুধু তারিখ (সময় ছাড়া) গ্রহণ করি না: দিনের কোন সময় ধরব তা অস্পষ্ট
-        if (!s.Contains(':'))
+        // শুধু ISO 8601 (2026-12-10T14:30[:ss[.fff]][Z|+06:00])। সময়হীন তারিখ (দিনের কোন সময় ধরব?) আর 12/08/2026-এর মতো
+        // অস্পষ্ট রূপ (মাস/দিন নাকি দিন/মাস?) নিলে নিঃশব্দে ভুল দিনে টাকা বসে যেতে পারে, তাই গ্রহণ করি না।
+        if (!IsoDateTime.IsMatch(s))
             throw AppException.BadRequest("RECEIVED_AT_INVALID", badFormat);
 
         if (HasOffset.IsMatch(s))
