@@ -53,3 +53,11 @@
 - **Busy অবস্থায় 500 নয়, 503 `SERVER_BUSY`** (বাংলা বার্তা: কাজটি হয়নি, আবার চেষ্টা করুন): `too many clients`, lock ১০ সেকেন্ডে না পাওয়া (`lock_timeout`), deadlock/serialization, আর pool ভরা। যাতে কোনো আটকে থাকা transaction সবাইকে চিরকাল আটকে না রাখে।
 - **মোট জমার হিসাব একটাই জায়গায়** (`StudentSql.PaidAmount`), তালিকা, details ও payment-এর due সবাই এটাই ব্যবহার করে; F6-এ reversal বাদ দিতে শুধু এটা বদলাবে। Payment-এর `DELETE/UPDATE` আটকানোর DB trigger F6-এ (তালিকা অনুযায়ী `tblPaymentReversal`-এর সাথে)।
 - **Payment-এর তালিকা নতুন আগে** (`ReceivedAt`, তারপর `ReceiptNo` অনুযায়ী)।
+
+## F6 Reverse
+- **Append-only DB trigger:** `tblPayment` ও `tblPaymentReversal`-এ UPDATE/DELETE trigger দিয়ে আটকানো। app-এ ভুল থাকলেও DB-তে payment বদলানো যায় না। `TRUNCATE` trigger আটকায় না; production-এ app-এর DB user-কে TRUNCATE অধিকার না দিয়ে সেটা সামলাতে হবে।
+- **Reverse-এ lock:** আগে student row `FOR UPDATE`, lock পেয়ে আবার দেখি reverse হয়েছে কিনা, তারপর insert। branch counter লাগে না (reversal-এর আলাদা receipt নেই), তাই payment-এর সাথে lock-ক্রম একই থাকে ও deadlock হয় না। দ্বিতীয়বার চেষ্টা 409; শেষ পাহারা `UNIQUE(PaymentId)`।
+- **Reverse হওয়া payment তালিকা থেকে সরে না,** কেটে কারণ ও সময় সহ দেখায় (হিসাব-পরীক্ষার জন্য)। তার receipt নম্বর আর ব্যবহার হয় না।
+- **`ReversedAt` app-এর ঘড়ি (UTC) থেকে,** client থেকে নয়, যাতে report-এর দিন নিয়ে কেউ কারচুপি না করতে পারে। F7 report এই সময়ের বাংলাদেশি দিনে reversal গুনবে।
+- **"মোট জমা"-র হিসাব এখনো একই জায়গায় (`StudentSql.PaidAmount`),** শুধু reverse না হওয়া payment ধরে। তাই তালিকা, details ও payment-এর due-র যাচাই একসাথে ঠিক থাকে।
+- **কারণ সর্বোচ্চ ৫০০ অক্ষর,** শুধু space হলে 400।
