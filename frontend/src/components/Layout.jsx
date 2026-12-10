@@ -54,6 +54,7 @@ export default function Layout() {
           <NavLink to="/setup">Setup</NavLink>
           <NavLink to="/admission">ভর্তি</NavLink>
           <NavLink to="/students">Student তালিকা</NavLink>
+          <NavLink to="/report">Collection</NavLink>
         </nav>
         <div className="topbar-spacer" />
         <BranchPicker />

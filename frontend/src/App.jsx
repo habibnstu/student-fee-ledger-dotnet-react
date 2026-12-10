@@ -6,6 +6,7 @@ import Setup from './pages/Setup.jsx';
 import Admission from './pages/Admission.jsx';
 import StudentList from './pages/StudentList.jsx';
 import StudentDetails from './pages/StudentDetails.jsx';
+import Report from './pages/Report.jsx';
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="admission" element={<Admission />} />
         <Route path="students" element={<StudentList />} />
         <Route path="students/:studentId" element={<StudentDetails />} />
+        <Route path="report" element={<Report />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
